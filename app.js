@@ -27,6 +27,9 @@
   let autoDrawPending = false;
   let pendingPlayRequestRecipient = null;
   let friendsRefreshTimer = null;
+  let friendDirectory = [];
+  let friendDirectoryUsernames = new Set();
+  let friendDirectoryRequestId = 0;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -96,6 +99,7 @@
       updateHighScore();
       setProfileMessage(`Connected as ${activeProfile.username}. No password; anyone can access this profile.`);
       await refreshFriends();
+      await refreshFriendDirectory();
       await refreshPlayRequests();
       clearInterval(friendsRefreshTimer);
       friendsRefreshTimer = setInterval(() => {
@@ -119,64 +123,85 @@
     return value.trim().toLowerCase();
   }
 
-  async function findProfile(username) {
-    const { data, error } = await profileClient
-      .from("player_profiles")
-      .select("username,wins,created_at")
-      .eq("username", username)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
-  }
-
   function profileMarkup(profile, actionMarkup) {
     const wins = Number(profile.wins) || 0;
     return `<article class="friend-card"><div class="friend-details"><strong>${escapeHtml(profile.username)}</strong><span>${wins} ${wins === 1 ? "win" : "wins"} · public profile</span></div><div class="friend-actions">${actionMarkup}</div></article>`;
   }
 
-  async function searchFriend() {
-    if (!activeProfile || !profileClient) {
-      setFriendMessage("Load your username profile before finding friends.", true);
+  function renderFriendDirectory() {
+    const query = normalizedUsername($("#friend-search").value);
+    const matches = friendDirectory.filter((profile) =>
+      profile.username.toLowerCase().includes(query)
+    );
+    $("#friend-search-result").innerHTML = matches.map((profile) => {
+      if (activeProfile?.username === profile.username) {
+        return profileMarkup(profile, '<span class="friend-self">You</span>');
+      }
+      if (!activeProfile) {
+        return profileMarkup(profile, '<span class="friend-self">Load your username to add</span>');
+      }
+      const isFriend = friendDirectoryUsernames.has(profile.username);
+      const action = isFriend
+        ? `<button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove</button>`
+        : `<button class="button button-secondary" data-friend-action="add" data-username="${escapeHtml(profile.username)}">Add friend</button>`;
+      return profileMarkup(profile, action);
+    }).join("") || '<p class="empty-friends">No accounts match that search.</p>';
+
+    setFriendMessage(friendDirectory.length
+      ? query
+        ? `Showing ${matches.length} of ${friendDirectory.length} accounts.`
+        : `Showing all ${friendDirectory.length} registered accounts.`
+      : "No registered accounts found.");
+  }
+
+  async function refreshFriendDirectory() {
+    if (!profileClient) {
+      setFriendMessage("Account directory is unavailable because the profile service did not load.", true);
       return;
     }
 
-    const username = normalizedUsername($("#friend-search").value);
-    if (!/^[a-z0-9_]{3,18}$/.test(username)) {
-      setFriendMessage("Enter a username with 3–18 letters, numbers, or underscores.", true);
-      return;
-    }
-    if (username === activeProfile.username) {
-      setFriendMessage("That is your own username.", true);
-      return;
-    }
-
+    const requestId = ++friendDirectoryRequestId;
     $("#search-friend").disabled = true;
-    $("#friend-search-result").replaceChildren();
-    setFriendMessage("Looking up profile…");
+    setFriendMessage("Loading all accounts…");
     try {
-      const profile = await findProfile(username);
-      if (!profile) {
-        setFriendMessage("No profile found. Ask them to create this username in the game first.");
-        return;
+      const profiles = [];
+      const pageSize = 500;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await profileClient
+          .from("player_profiles")
+          .select("username,wins")
+          .order("username", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        profiles.push(...(data || []));
+        if (!data || data.length < pageSize) break;
       }
 
-      const { data: link, error } = await profileClient
-        .from("player_friends")
-        .select("friend_username")
-        .eq("username", activeProfile.username)
-        .eq("friend_username", profile.username)
-        .maybeSingle();
-      if (error) throw error;
-      const button = link
-        ? `<button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove friend</button>`
-        : `<button class="button button-secondary" data-friend-action="add" data-username="${escapeHtml(profile.username)}">Add friend</button>`;
-      $("#friend-search-result").innerHTML = profileMarkup(profile, button);
-      setFriendMessage("Profile found. Usernames are public and not verified.");
+      let friendUsernames = [];
+      if (activeProfile) {
+        const { data, error } = await profileClient
+          .from("player_friends")
+          .select("friend_username")
+          .eq("username", activeProfile.username);
+        if (error) throw error;
+        friendUsernames = (data || []).map((link) => link.friend_username);
+      }
+
+      if (requestId !== friendDirectoryRequestId) return;
+      friendDirectory = profiles;
+      friendDirectoryUsernames = new Set(friendUsernames);
+      renderFriendDirectory();
     } catch (error) {
-      setFriendMessage(`Could not search profiles: ${error.message}`, true);
+      if (requestId !== friendDirectoryRequestId) return;
+      $("#friend-search-result").innerHTML = `<p class="empty-friends error">${escapeHtml(error.message)}</p>`;
+      setFriendMessage(`Could not load accounts: ${error.message}`, true);
     } finally {
-      $("#search-friend").disabled = false;
+      if (requestId === friendDirectoryRequestId) $("#search-friend").disabled = false;
     }
+  }
+
+  function searchFriend() {
+    renderFriendDirectory();
   }
 
   async function refreshFriends() {
@@ -257,7 +282,7 @@
     });
     if (error && error.code !== "23505") throw error;
     await refreshFriends();
-    await searchFriend();
+    await refreshFriendDirectory();
     setFriendMessage(`${username} added to your friends.`);
   }
 
@@ -268,7 +293,7 @@
       .eq("friend_username", username);
     if (error) throw error;
     await refreshFriends();
-    if (normalizedUsername($("#friend-search").value) === username) await searchFriend();
+    await refreshFriendDirectory();
   }
 
   async function sendPlayRequest(username, roomCode) {
@@ -918,7 +943,8 @@
 
   $("#create-room").addEventListener("click", startHosting);
   $("#save-profile").addEventListener("click", loadOrCreateProfile);
-  $("#search-friend").addEventListener("click", searchFriend);
+  $("#search-friend").addEventListener("click", refreshFriendDirectory);
+  $("#friend-search").addEventListener("input", searchFriend);
   $("#friend-search").addEventListener("keydown", (event) => {
     if (event.key === "Enter") searchFriend();
   });
@@ -935,6 +961,8 @@
   nameInput.addEventListener("input", () => {
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
+      friendDirectoryUsernames = new Set();
+      renderFriendDirectory();
       clearInterval(friendsRefreshTimer);
       localStorage.removeItem("chaos-club-profile");
       updateHighScore();
@@ -981,5 +1009,5 @@
   if (savedUsername) {
     nameInput.value = savedUsername;
     loadOrCreateProfile();
-  }
+  } else refreshFriendDirectory();
 })();

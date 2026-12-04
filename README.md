@@ -27,7 +27,7 @@ Profiles are intentionally password-free and public: anyone can view, claim, or 
 
 ## Friends and play requests
 
-After loading a username, use **Friends** to find another existing username and see their public win count. Add or remove them from your list. Select **Request to play** to open a two-player room and send them a request; they can accept or decline it from their own **Friends → Play requests** list. Incoming requests are checked about every 10 seconds. Both players need the game open and an internet connection while playing.
+Use **Friends** to browse all registered accounts, search usernames, and see public win counts. Load your username to add or remove friends. Select **Request to play** to open a two-player room and send them a request; they can accept or decline it from their own **Friends → Play requests** list. Incoming requests are checked about every 10 seconds. Both players need the game open and an internet connection while playing.
 
 Friend links and play requests are public database records, not identity-verified invitations. Anyone can view or alter them, and username-only profiles can be impersonated. Only share usernames you are comfortable making public.
 
