@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16152a">
+  <title>Chaos Club — Card Night</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="game.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Chaos Club home">
+        <span class="brand-mark">♠</span>
+        <span>CHAOS CLUB</span>
+      </a>
+      <span class="badge">CARD NIGHT, UNHINGED</span>
+    </header>
+
+    <section id="home-screen" class="home-screen">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">A tiny game for big drama</p>
+          <h1>Play nice.<br><span>Or don't.</span></h1>
+          <p class="intro">A fast, silly color-and-number card battle. Make a room, send your friend the code, and let the chaos begin.</p>
+          <label class="field-label" for="player-name">YOUR NAME</label>
+          <input id="player-name" class="text-input" maxlength="18" autocomplete="nickname" placeholder="Captain Snack">
+          <div class="home-actions">
+            <button id="create-room" class="button button-primary">Create a room <span>↗</span></button>
+            <div class="join-row">
+              <input id="room-code" class="text-input code-input" maxlength="64" autocomplete="off" placeholder="Friend's room code" aria-label="Friend's room code">
+              <button id="join-room" class="button button-secondary">Join</button>
+            </div>
+          </div>
+          <p id="home-message" class="message" aria-live="polite"></p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="spark spark-one">✦</div><div class="spark spark-two">✳</div>
+          <div class="art-card art-card-back">?</div>
+          <div class="art-card art-card-blue"><span>7</span><small>NO THOUGHTS<br>JUST VIBES</small></div>
+          <div class="art-card art-card-yellow"><span>↻</span><small>REVERSE<br>YOUR PLANS</small></div>
+        </div>
+      </div>
+      <section class="rules">
+        <div><span class="rule-number">01</span><p>Match the color or number. First to ditch every card wins.</p></div>
+        <div><span class="rule-number">02</span><p>Skip, reverse, and hit your friend with a snack-tax +2.</p></div>
+        <div><span class="rule-number">03</span><p>Wild cards change the color. Friendship is optional.</p></div>
+      </section>
+      <section class="score-panel">
+        <div><p class="eyebrow">YOUR LOCAL RECORD</p><h2>Hall of chaos</h2></div>
+        <div id="high-score" class="high-score">No wins yet. Time to make history.</div>
+      </section>
+      <p class="fine-print">Room play uses a peer-to-peer connection. High scores are saved on this device only.</p>
+    </section>
+
+    <section id="game-screen" class="game-screen hidden" aria-live="polite">
+      <div class="game-heading">
+        <div><p class="eyebrow">THE TABLE</p><h1>Let the chaos begin.</h1></div>
+        <button id="leave-room" class="button button-quiet">Leave room</button>
+      </div>
+      <div class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="copy-room" class="copy-button">Copy invite link</button></div>
+      <div id="game-status" class="game-status">Waiting for your friend…</div>
+      <div class="table">
+        <div id="opponent-area" class="opponent-area"></div>
+        <div class="table-center">
+          <div class="deck-stack"><span>DRAW</span><button id="draw-card" class="deck-card" aria-label="Draw a card">?</button></div>
+          <div id="discard-pile" class="discard-pile"></div>
+          <div id="current-color" class="current-color"><span></span></div>
+        </div>
+        <div id="player-area" class="player-area"></div>
+      </div>
+      <div id="color-picker" class="color-picker hidden" role="dialog" aria-modal="true" aria-label="Choose a color">
+        <p>Pick the next color</p>
+        <div class="color-options">
+          <button data-color="coral" class="color-choice coral" aria-label="Coral"></button>
+          <button data-color="blue" class="color-choice blue" aria-label="Blue"></button>
+          <button data-color="yellow" class="color-choice yellow" aria-label="Yellow"></button>
+          <button data-color="green" class="color-choice green" aria-label="Green"></button>
+        </div>
+      </div>
+    </section>
+    <footer>Made for friendly rivalries and extremely questionable decisions.</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: dark;
+  --ink: #f7f5ff;
+  --muted: #aaa8bd;
+  --panel: #201f38;
+  --line: rgba(255,255,255,.12);
+  --coral: #ff6e69;
+  --blue: #66a8ff;
+  --yellow: #ffce53;
+  --green: #64d5a4;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #16152a;
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+.page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+.topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--coral); color: #201f38; font-size: 20px; }
+.badge, .eyebrow, .field-label, .room-strip, .deck-stack > span, .opponent-meta, footer, .fine-print { font-family: "DM Mono", monospace; letter-spacing: .08em; }
+.badge { border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; color: var(--muted); font-size: 10px; }
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; min-height: 480px; padding: 40px 0 35px; }
+.eyebrow { color: var(--coral); font-size: 11px; text-transform: uppercase; }
+h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter-spacing: -.07em; }
+.hero h1 span { color: var(--yellow); }
+.intro { max-width: 430px; margin: 20px 0 26px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.field-label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 10px; }
+.text-input { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 9px; padding: 0 13px; outline: none; background: #1e1d34; color: var(--ink); }
+.text-input:focus { border-color: var(--yellow); }
+.home-actions { display: flex; flex-direction: column; gap: 10px; max-width: 370px; margin-top: 12px; }
+.join-row { display: flex; gap: 8px; }
+.button { min-height: 44px; border: 0; border-radius: 9px; padding: 0 16px; font-weight: 700; }
+.button-primary { display: flex; justify-content: space-between; align-items: center; background: var(--yellow); color: #201f38; }
+.button-primary:hover { background: #ffdb7b; }
+.button-secondary { background: #373550; color: var(--ink); }
+.button-secondary:hover, .button-quiet:hover { background: #46445f; }
+.code-input { min-width: 0; flex: 1; }
+.message { min-height: 20px; color: var(--yellow); font-size: 13px; }
+.hero-art { position: relative; height: 360px; }
+.art-card { position: absolute; width: 172px; height: 245px; border: 6px solid #fff9; border-radius: 18px; box-shadow: 0 24px 60px #08071880; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.art-card span { font-size: 83px; font-weight: 700; line-height: 1; }
+.art-card small { margin-top: 18px; text-align: center; font: 10px/1.5 "DM Mono", monospace; }
+.art-card-blue { top: 35px; left: 80px; transform: rotate(-14deg); background: var(--blue); color: #171629; }
+.art-card-yellow { top: 78px; left: 205px; transform: rotate(12deg); background: var(--yellow); color: #171629; }
+.art-card-back { top: 14px; left: 222px; transform: rotate(27deg); background: var(--coral); color: #fff; font-size: 110px; opacity: .8; }
+.spark { position: absolute; color: var(--yellow); font-size: 34px; }
+.spark-one { top: 2px; left: 72px; }
+.spark-two { bottom: 42px; right: 12px; color: var(--coral); font-size: 45px; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 23px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rules > div { display: flex; gap: 13px; align-items: flex-start; }
+.rule-number { color: var(--yellow); font: 12px "DM Mono", monospace; }
+.rules p { margin: 0; max-width: 240px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.score-panel { display: flex; justify-content: space-between; align-items: center; padding: 27px 0 6px; }
+.score-panel h2 { margin: 5px 0; font-size: 22px; }
+.score-panel .eyebrow { margin: 0; }
+.high-score { color: var(--muted); font-size: 13px; text-align: right; }
+.fine-print { margin: 12px 0 40px; color: #74728b; font-size: 10px; }
+footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10px; }
+.hidden { display: none !important; }
+.game-screen { padding-top: 28px; min-height: 600px; }
+.game-heading { display: flex; align-items: center; justify-content: space-between; }
+.game-heading h1 { font-size: clamp(32px, 5vw, 49px); }
+.game-heading .eyebrow { margin: 0; }
+.button-quiet { background: #302f49; color: var(--ink); }
+.room-strip { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 10px; }
+.room-strip strong { overflow: hidden; color: var(--ink); font-size: 11px; text-overflow: ellipsis; }
+.copy-button { margin-left: auto; border: 0; background: none; color: var(--yellow); font-size: 11px; }
+.game-status { min-height: 22px; margin: 14px 0; color: var(--yellow); text-align: center; font-size: 14px; font-weight: 600; }
+.table { position: relative; min-height: 430px; overflow: hidden; border: 1px solid #ffffff10; border-radius: 20px; background: radial-gradient(ellipse at center, #292844 0%, #1c1b33 67%); }
+.opponent-area, .player-area { position: absolute; right: 0; left: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.opponent-area { top: 20px; }
+.player-area { bottom: 16px; }
+.opponent-meta { color: var(--muted); font-size: 10px; }
+.opponent-meta.active, .player-meta.active { color: var(--yellow); }
+.opponent-cards { display: flex; justify-content: center; min-height: 47px; }
+.mini-back { width: 29px; height: 44px; margin-left: -13px; border: 2px solid #f8f6ff; border-radius: 6px; background: repeating-linear-gradient(45deg, #ff6e69, #ff6e69 4px, #ed555e 4px, #ed555e 8px); }
+.mini-back:first-child { margin-left: 0; }
+.table-center { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 21px; transform: translate(-50%, -50%); }
+.deck-stack { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.deck-stack > span { color: var(--muted); font-size: 9px; }
+.deck-card, .playing-card { width: 72px; height: 105px; border: 4px solid #fff; border-radius: 12px; box-shadow: 0 8px 20px #0005; color: #1c1b30; font-size: 44px; font-weight: 700; }
+.deck-card { border-color: #fff; background: repeating-linear-gradient(45deg, #ff6e69, #ff6e69 7px, #ee5d61 7px, #ee5d61 14px); color: #fff; transform: rotate(-7deg); }
+.discard-pile { min-width: 72px; min-height: 105px; }
+.discard-pile .playing-card { pointer-events: none; }
+.playing-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px; font-size: 33px; transition: transform .12s, box-shadow .12s; }
+.playing-card small { max-width: 62px; font: 6px/1.15 "DM Mono", monospace; text-align: center; }
+.playing-card.coral, .color-choice.coral, .current-color span.coral { background-color: var(--coral); }
+.playing-card.blue, .color-choice.blue, .current-color span.blue { background-color: var(--blue); }
+.playing-card.yellow, .color-choice.yellow, .current-color span.yellow { background-color: var(--yellow); }
+.playing-card.green, .color-choice.green, .current-color span.green { background-color: var(--green); }
+.current-color { position: absolute; top: 50%; left: calc(100% + 15px); transform: translateY(-50%); }
+.current-color span { display: block; width: 15px; height: 15px; border: 2px solid white; border-radius: 50%; }
+.player-meta { color: var(--muted); font: 10px "DM Mono", monospace; }
+.hand { display: flex; justify-content: center; align-items: flex-end; width: 100%; min-height: 111px; padding: 0 12px; }
+.hand .playing-card { margin-left: -15px; cursor: pointer; }
+.hand .playing-card:first-child { margin-left: 0; }
+.hand .playing-card:hover:not(:disabled) { z-index: 1; transform: translateY(-12px) rotate(-2deg); }
+.hand .playing-card:disabled { cursor: default; filter: saturate(.72); }
+.hand .playing-card.playable { box-shadow: 0 0 0 2px var(--yellow), 0 8px 20px #0005; }
+.color-picker { position: fixed; z-index: 5; top: 50%; left: 50%; width: min(300px, calc(100vw - 32px)); padding: 21px; border: 1px solid var(--line); border-radius: 14px; background: #25243f; box-shadow: 0 20px 80px #000a; transform: translate(-50%, -50%); }
+.color-picker p { margin: 0 0 14px; font-weight: 700; }
+.color-options { display: flex; gap: 11px; }
+.color-choice { width: 47px; height: 47px; border: 3px solid white; border-radius: 50%; }
+.color-choice:hover { transform: scale(1.08); }
+
+@media (max-width: 700px) {
+  .page { width: min(100% - 28px, 540px); }
+  .topbar { height: 66px; }
+  .badge { font-size: 8px; }
+  .hero { display: block; min-height: 0; padding: 44px 0 25px; }
+  .hero-art { height: 240px; margin: 25px auto 0; max-width: 400px; transform: scale(.78); transform-origin: top center; }
+  .art-card-blue { left: 60px; }
+  .art-card-yellow { left: 180px; }
+  .art-card-back { left: 201px; }
+  .rules { grid-template-columns: 1fr; gap: 15px; }
+  .rules p { max-width: none; }
+  .score-panel { align-items: flex-start; gap: 12px; flex-direction: column; }
+  .high-score { text-align: left; }
+  .table { min-height: 410px; }
+  .opponent-area { top: 15px; }
+  .player-area { bottom: 10px; }
+  .table-center { gap: 11px; }
+  .deck-card, .playing-card { width: 60px; height: 88px; border-radius: 10px; font-size: 28px; }
+  .playing-card small { font-size: 5px; }
+  .discard-pile { min-width: 60px; min-height: 88px; }
+  .hand { min-height: 95px; }
+  .hand .playing-card { margin-left: -22px; }
+  .hand .playing-card:first-child { margin-left: 0; }
+  .room-strip { gap: 7px; padding: 10px; font-size: 8px; }
+  .copy-button { font-size: 10px; }
+}
