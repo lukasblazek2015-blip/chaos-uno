@@ -12,6 +12,7 @@
   let game = null;
   let localPlayerId = null;
   let isHost = false;
+  let pendingWildCardId = null;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -183,7 +184,16 @@
   }
 
   function cardMarkup(card, playable, disabled) {
-    return `<button class="playing-card ${card.color} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${card.face}`)}">${card.face}</button>`;
+    const special = typeof card.face !== "number";
+    const label = special ? ChaosGame.CARD_NAMES[card.face] : `Number ${card.face}`;
+    const face = special ? ({
+      skip: '<span class="stop-word">STOP</span><span class="stop-sign">✋</span>',
+      reverse: '<span class="action-symbol">↻</span>',
+      draw2: '<span class="action-symbol">+2</span>',
+      wild: '<span class="action-symbol">✦</span>',
+      wild4: '<span class="action-symbol">+4</span>'
+    })[card.face] : `<span class="number-face">${card.face}</span>`;
+    return `<button class="playing-card ${card.color} ${special ? `special-card special-${card.face}` : ""} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${label}`)}">${face}${special ? `<small>${escapeHtml(label)}</small>` : ""}</button>`;
   }
 
   function render() {
@@ -270,7 +280,17 @@
     if (!button || button.disabled) return;
     const card = game.players.find((player) => player.id === localPlayerId).hand.find((item) => item.id === button.dataset.cardId);
     if (!card) return;
-    doAction({ type: "play", cardId: card.id });
+    if (card.face === "wild" || card.face === "wild4") {
+      pendingWildCardId = card.id;
+      $("#color-picker").classList.remove("hidden");
+    } else doAction({ type: "play", cardId: card.id });
+  });
+  $("#color-picker").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-color]");
+    if (!choice || !pendingWildCardId) return;
+    doAction({ type: "play", cardId: pendingWildCardId, color: choice.dataset.color });
+    pendingWildCardId = null;
+    $("#color-picker").classList.add("hidden");
   });
 
   const joinParameter = new URLSearchParams(location.search).get("join");

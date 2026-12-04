@@ -19,27 +19,31 @@ function fixedGame(cards, currentPlayer = 0) {
   };
 }
 
-test("builds a 76-card number-only deck with unique ids", () => {
+test("builds a 108-card deck with numbers, actions, and wild cards", () => {
   const deck = createDeck();
-  assert.equal(deck.length, 76);
-  assert.equal(new Set(deck.map((card) => card.id)).size, 76);
-  assert.ok(deck.every((card) => Number.isInteger(card.face) && card.face >= 0 && card.face <= 9));
+  assert.equal(deck.length, 108);
+  assert.equal(new Set(deck.map((card) => card.id)).size, 108);
+  assert.equal(deck.filter((card) => Number.isInteger(card.face)).length, 76);
+  assert.equal(deck.filter((card) => card.face === "draw2").length, 8);
+  assert.equal(deck.filter((card) => card.face === "wild4").length, 4);
 });
 
-test("starts a two-player game with seven cards each and a number discard", () => {
+test("starts a two-player game with seven cards each and a colored discard", () => {
   const game = createGame([{ id: "a", name: "A" }, { id: "b", name: "B" }], () => 0.5);
   assert.equal(game.players.length, 2);
   assert.deepEqual(game.players.map((player) => player.hand.length), [7, 7]);
   assert.equal(game.discardPile.length, 1);
+  assert.ok(["coral", "blue", "yellow", "green"].includes(game.discardPile[0].color));
   assert.ok(Number.isInteger(game.discardPile[0].face));
-  assert.equal(game.drawPile.length, 61);
+  assert.equal(game.drawPile.length, 93);
 });
 
-test("matches cards by current color or face number", () => {
+test("matches cards by color, face, or wild card", () => {
   const game = fixedGame([[], []]);
   assert.equal(isPlayable({ color: "coral", face: 1 }, game), true);
   assert.equal(isPlayable({ color: "blue", face: 5 }, game), true);
   assert.equal(isPlayable({ color: "blue", face: 1 }, game), false);
+  assert.equal(isPlayable({ color: "wild", face: "wild4" }, game), true);
 });
 
 test("plays a matching card, advances the turn, and sets a win", () => {
@@ -60,18 +64,36 @@ test("enforces turns and matching", () => {
   assert.throws(() => playCard(game, "a", "off"), /does not match/);
 });
 
-test("playing a number advances the turn without applying special effects", () => {
-  const game = fixedGame(
-    [[{ id: "two", color: "coral", face: 2 }, { id: "five", color: "blue", face: 5 }],
-      [{ id: "matching-two", color: "blue", face: 2 }, { id: "extra", color: "green", face: 8 }]]
-  );
-  playCard(game, "a", "two");
+test("wild cards require and set a chosen color", () => {
+  const game = fixedGame([[{ id: "wild", color: "wild", face: "wild" }, { id: "extra", color: "blue", face: 5 }], []]);
+  assert.throws(() => playCard(game, "a", "wild"), /Choose a color/);
+  playCard(game, "a", "wild", "green");
+  assert.equal(game.currentColor, "green");
   assert.equal(game.currentPlayer, 1);
-  playCard(game, "b", "matching-two");
-  assert.equal(game.currentPlayer, 0);
-  playCard(game, "a", "five");
-  assert.equal(game.status, "finished");
-  assert.equal(game.winnerId, "a");
+});
+
+test("skip and reverse cards skip the other player in a two-player game", () => {
+  const skip = fixedGame([[{ id: "skip", color: "coral", face: "skip" }, { id: "extra", color: "blue", face: 1 }], []]);
+  playCard(skip, "a", "skip");
+  assert.equal(skip.currentPlayer, 0);
+
+  const reverse = fixedGame([[{ id: "reverse", color: "coral", face: "reverse" }, { id: "extra", color: "blue", face: 1 }], []]);
+  playCard(reverse, "a", "reverse");
+  assert.equal(reverse.direction, -1);
+  assert.equal(reverse.currentPlayer, 0);
+});
+
+test("draw-two and wild-four cards penalize the opponent and keep the turn", () => {
+  const drawTwo = fixedGame([[{ id: "tax", color: "coral", face: "draw2" }, { id: "extra", color: "blue", face: 1 }], []]);
+  playCard(drawTwo, "a", "tax");
+  assert.equal(drawTwo.players[1].hand.length, 2);
+  assert.equal(drawTwo.currentPlayer, 0);
+
+  const wildFour = fixedGame([[{ id: "four", color: "wild", face: "wild4" }, { id: "extra", color: "blue", face: 1 }], []]);
+  playCard(wildFour, "a", "four", "yellow");
+  assert.equal(wildFour.players[1].hand.length, 4);
+  assert.equal(wildFour.currentPlayer, 0);
+  assert.equal(wildFour.currentColor, "yellow");
 });
 
 test("draws one card and passes the turn", () => {

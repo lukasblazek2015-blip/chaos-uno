@@ -90,6 +90,23 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .discard-pile { min-width: 72px; min-height: 105px; }
 .discard-pile .playing-card { pointer-events: none; }
 .playing-card { display: grid; place-items: center; padding: 0; transition: transform .12s, box-shadow .12s; }
+.playing-card.special-card { gap: 1px; align-content: center; padding: 4px; font-family: "Space Grotesk", sans-serif; }
+.playing-card.special-card small { font: 6px/1.1 "DM Mono", monospace; text-align: center; }
+.playing-card .action-symbol { font-size: 41px; font-weight: 700; line-height: 1; }
+.playing-card .stop-word { font: 700 15px/1 "Space Grotesk", sans-serif; }
+.playing-card .stop-sign { display: grid; place-items: center; width: 43px; height: 43px; border: 3px solid #111; border-radius: 50%; font-size: 29px; line-height: 1; }
+.playing-card.wild, .playing-card.wild4 { background: linear-gradient(to bottom, var(--coral) 0 25%, var(--yellow) 25% 50%, var(--green) 50% 75%, var(--blue) 75% 100%); }
+.playing-card.special-wild .action-symbol, .playing-card.special-wild4 .action-symbol { padding: 0 5px; border-radius: 50%; background: #fff; }
+.playing-card.special-wild4 .action-symbol { font-size: 34px; }
+.color-picker { position: fixed; z-index: 5; top: 50%; left: 50%; width: min(300px, calc(100vw - 32px)); padding: 21px; border: 1px solid var(--line); border-radius: 14px; background: #25243f; box-shadow: 0 20px 80px #000a; transform: translate(-50%, -50%); }
+.color-picker p { margin: 0 0 14px; font-weight: 700; }
+.color-options { display: flex; gap: 11px; }
+.color-choice { width: 47px; height: 47px; border: 3px solid white; border-radius: 50%; cursor: pointer; }
+.color-choice:hover { transform: scale(1.08); }
+.color-choice.coral { background: var(--coral); }
+.color-choice.blue { background: var(--blue); }
+.color-choice.yellow { background: var(--yellow); }
+.color-choice.green { background: var(--green); }
 .playing-card.coral, .color-choice.coral, .current-color span.coral { background-color: var(--coral); }
 .playing-card.blue, .color-choice.blue, .current-color span.blue { background-color: var(--blue); }
 .playing-card.yellow, .color-choice.yellow, .current-color span.yellow { background-color: var(--yellow); }

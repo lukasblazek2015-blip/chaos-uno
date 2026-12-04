@@ -25,7 +25,7 @@
         <div class="hero-copy">
           <p class="eyebrow">A tiny game for big drama</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
-          <p class="intro">A fast, silly number-card battle. Match the color or number, make a room, and let the chaos begin.</p>
+          <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. First to empty your hand wins.</p>
           <label class="field-label" for="player-name">YOUR NAME</label>
           <input id="player-name" class="text-input" maxlength="18" autocomplete="nickname" placeholder="Captain Snack">
           <div class="home-actions">
@@ -47,7 +47,7 @@
       <section class="rules">
         <div><span class="rule-number">01</span><p>Match the color or number. First to ditch every card wins.</p></div>
         <div><span class="rule-number">02</span><p>Draw a card if you can't make a match. Keep the game moving.</p></div>
-        <div><span class="rule-number">03</span><p>There are no special cards. Just numbers, colors, and friendly rivalry.</p></div>
+        <div><span class="rule-number">03</span><p>Stop and reverse steal a turn. +2 and +4 make your friend draw extra; wild cards pick a color.</p></div>
       </section>
       <section class="score-panel">
         <div><p class="eyebrow">YOUR LOCAL RECORD</p><h2>Hall of chaos</h2></div>
@@ -71,6 +71,15 @@
           <div id="current-color" class="current-color"><span></span></div>
         </div>
         <div id="player-area" class="player-area"></div>
+      </div>
+      <div id="color-picker" class="color-picker hidden" role="dialog" aria-modal="true" aria-label="Choose a color">
+        <p>Pick the next color</p>
+        <div class="color-options">
+          <button data-color="coral" class="color-choice coral" aria-label="Red"></button>
+          <button data-color="blue" class="color-choice blue" aria-label="Blue"></button>
+          <button data-color="yellow" class="color-choice yellow" aria-label="Yellow"></button>
+          <button data-color="green" class="color-choice green" aria-label="Green"></button>
+        </div>
       </div>
     </section>
     <footer>Made for friendly rivalries and extremely questionable decisions.</footer>
