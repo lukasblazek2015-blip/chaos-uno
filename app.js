@@ -242,9 +242,35 @@
     $("#high-score").textContent = score.wins ? `${escapeHtml(score.name || "You")} · ${score.wins} ${score.wins === 1 ? "win" : "wins"}` : "No wins yet. Time to make history.";
   }
 
-  async function copyInvite() {
+  function inviteUrl() {
     const code = $("#active-room-code").textContent;
-    const url = `${location.origin}${location.pathname}?join=${encodeURIComponent(code)}`;
+    return `${location.origin}${location.pathname}?join=${encodeURIComponent(code)}`;
+  }
+
+  function showRoomQr() {
+    if (typeof QRCode === "undefined") {
+      $("#game-status").textContent = "QR code could not load. Copy the invite link instead.";
+      return;
+    }
+
+    const code = $("#active-room-code").textContent;
+    const qrContainer = $("#room-qr");
+    qrContainer.replaceChildren();
+    $("#qr-room-code").textContent = code;
+    new QRCode(qrContainer, {
+      text: inviteUrl(),
+      width: 220,
+      height: 220,
+      colorDark: "#16152a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    $("#qr-dialog").classList.remove("hidden");
+    $("#close-qr").focus();
+  }
+
+  async function copyInvite() {
+    const url = inviteUrl();
     try {
       await navigator.clipboard.writeText(url);
       $("#copy-room").textContent = "Copied!";
@@ -274,6 +300,11 @@
   $("#join-room").addEventListener("click", joinRoom);
   $("#draw-card").addEventListener("click", () => doAction({ type: "draw" }));
   $("#leave-room").addEventListener("click", leaveRoom);
+  $("#show-qr").addEventListener("click", showRoomQr);
+  $("#close-qr").addEventListener("click", () => $("#qr-dialog").classList.add("hidden"));
+  $("#qr-dialog").addEventListener("click", (event) => {
+    if (event.target.id === "qr-dialog") $("#qr-dialog").classList.add("hidden");
+  });
   $("#copy-room").addEventListener("click", copyInvite);
   $("#player-area").addEventListener("click", (event) => {
     const button = event.target.closest("[data-card-id]");

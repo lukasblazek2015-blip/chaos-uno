@@ -7,6 +7,7 @@
   <title>Chaos Club — Card Night</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="game.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -61,7 +62,7 @@
         <div><p class="eyebrow">THE TABLE</p><h1>Let the chaos begin.</h1></div>
         <button id="leave-room" class="button button-quiet">Leave room</button>
       </div>
-      <div class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="copy-room" class="copy-button">Copy invite link</button></div>
+      <div class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="show-qr" class="copy-button">Show QR</button><button id="copy-room" class="copy-button">Copy invite link</button></div>
       <div id="game-status" class="game-status">Waiting for your friend…</div>
       <div class="table">
         <div id="opponent-area" class="opponent-area"></div>
@@ -79,6 +80,16 @@
           <button data-color="blue" class="color-choice blue" aria-label="Blue"></button>
           <button data-color="yellow" class="color-choice yellow" aria-label="Yellow"></button>
           <button data-color="green" class="color-choice green" aria-label="Green"></button>
+        </div>
+      </div>
+      <div id="qr-dialog" class="qr-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+        <div class="qr-panel">
+          <button id="close-qr" class="qr-close" aria-label="Close QR code">×</button>
+          <p class="eyebrow">SEND AN INVITE</p>
+          <h2 id="qr-title">Scan to join the room</h2>
+          <div id="room-qr" class="room-qr"></div>
+          <p class="qr-help">Scan with your phone camera, then tap Join.</p>
+          <p class="qr-fallback">Room code: <strong id="qr-room-code"></strong></p>
         </div>
       </div>
     </section>

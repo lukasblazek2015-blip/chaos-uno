@@ -107,6 +107,16 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .color-choice.blue { background: var(--blue); }
 .color-choice.yellow { background: var(--yellow); }
 .color-choice.green { background: var(--green); }
+.qr-dialog { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; padding: 18px; background: #080718cc; }
+.qr-panel { position: relative; width: min(360px, 100%); padding: 26px 22px 22px; border: 1px solid var(--line); border-radius: 16px; background: #25243f; box-shadow: 0 20px 80px #000a; text-align: center; }
+.qr-panel .eyebrow { margin: 0; }
+.qr-panel h2 { margin: 7px 0 18px; font-size: 23px; }
+.qr-close { position: absolute; top: 8px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 27px; }
+.room-qr { display: grid; place-items: center; width: 236px; height: 236px; margin: 0 auto; border-radius: 10px; background: white; }
+.room-qr img, .room-qr canvas { display: block; max-width: 100%; }
+.qr-help { margin: 14px 0 5px; color: var(--muted); font-size: 13px; }
+.qr-fallback { margin: 5px 0 0; color: var(--muted); font: 10px "DM Mono", monospace; overflow-wrap: anywhere; }
+.qr-fallback strong { color: var(--ink); }
 .playing-card.coral, .color-choice.coral, .current-color span.coral { background-color: var(--coral); }
 .playing-card.blue, .color-choice.blue, .current-color span.blue { background-color: var(--blue); }
 .playing-card.yellow, .color-choice.yellow, .current-color span.yellow { background-color: var(--yellow); }
