@@ -89,7 +89,7 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .deck-card { background: var(--coral); transform: rotate(-7deg); }
 .discard-pile { min-width: 72px; min-height: 105px; }
 .discard-pile .playing-card { pointer-events: none; }
-.playing-card { display: grid; place-items: center; padding: 0; transition: transform .12s, box-shadow .12s; }
+.playing-card { display: grid; place-items: center; padding: 0; transition: transform .12s, box-shadow .12s, opacity .12s; }
 .playing-card.special-card { gap: 1px; align-content: center; padding: 4px; font-family: "Space Grotesk", sans-serif; }
 .playing-card.special-card small { font: 6px/1.1 "DM Mono", monospace; text-align: center; }
 .playing-card .action-symbol { font-size: 41px; font-weight: 700; line-height: 1; }
@@ -130,6 +130,9 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .hand .playing-card:hover:not(:disabled) { z-index: 1; transform: translateY(-12px) rotate(-2deg); }
 .hand .playing-card:disabled { cursor: default; filter: saturate(.72); }
 .hand .playing-card.playable { box-shadow: 0 0 0 2px var(--yellow), 0 8px 20px #0005; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 @media (max-width: 700px) {
   .page { width: min(100% - 28px, 540px); }
   .topbar { height: 66px; }

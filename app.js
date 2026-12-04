@@ -196,6 +196,56 @@
     return `<button class="playing-card ${card.color} ${special ? `special-card special-${card.face}` : ""} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${label}`)}">${face}${special ? `<small>${escapeHtml(label)}</small>` : ""}</button>`;
   }
 
+  function animatePlayedCard(flight) {
+    if (!flight || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const target = $("#discard-pile .playing-card");
+    if (!target) return;
+    const destination = target.getBoundingClientRect();
+    const clone = flight.card;
+    clone.removeAttribute("id");
+    clone.removeAttribute("data-card-id");
+    clone.removeAttribute("disabled");
+    clone.setAttribute("aria-hidden", "true");
+    clone.tabIndex = -1;
+    clone.style.cssText = `position:fixed;z-index:20;pointer-events:none;margin:0;left:${flight.rect.left}px;top:${flight.rect.top}px;width:${flight.rect.width}px;height:${flight.rect.height}px;transform-origin:top left;`;
+    target.style.opacity = "0";
+    document.body.appendChild(clone);
+
+    const dx = destination.left - flight.rect.left;
+    const dy = destination.top - flight.rect.top;
+    const sx = destination.width / flight.rect.width;
+    const sy = destination.height / flight.rect.height;
+    let timer;
+    const handleVisibility = () => {
+      if (document.hidden) finish();
+    };
+    const finish = () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      clone.remove();
+      target.style.opacity = "";
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    timer = setTimeout(finish, 700);
+
+    if (typeof clone.animate === "function") {
+      clone.animate(
+        [
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.9 }
+        ],
+        { duration: 480, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+      ).finished.then(finish, finish);
+    } else {
+      clone.style.transition = "transform 480ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+      requestAnimationFrame(() => {
+        clone.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      });
+      setTimeout(finish, 520);
+    }
+  }
+
   function render() {
     if (!game) return;
     showGame();
@@ -208,12 +258,20 @@
     const myHand = me.hand || [];
     const topCard = game.discardPile ? game.discardPile[game.discardPile.length - 1] : game.topCard;
     const currentColor = game.currentColor;
+    const previousDiscard = $("#discard-pile .playing-card");
+    let flight = null;
+    if (previousDiscard && previousDiscard.dataset.cardId !== topCard.id) {
+      const source = Array.from(document.querySelectorAll("[data-card-id]"))
+        .find((element) => element.dataset.cardId === topCard.id) || $("#opponent-area .mini-back:last-child");
+      if (source) flight = { card: source.cloneNode(true), rect: source.getBoundingClientRect() };
+    }
 
     $("#opponent-area").innerHTML = `<div class="opponent-meta ${currentId === opponent.id ? "active" : ""}">${escapeHtml(opponent.name)} · ${opponentCount} cards ${currentId === opponent.id ? "· THEIR TURN" : ""}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 12) }, () => '<span class="mini-back"></span>').join("")}</div>`;
     $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards ${isMyTurn ? "· YOUR TURN" : ""}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
     $("#discard-pile").innerHTML = cardMarkup(topCard, false, true);
     $("#current-color").innerHTML = `<span class="${currentColor}"></span>`;
     $("#draw-card").disabled = !isMyTurn;
+    animatePlayedCard(flight);
 
     let status;
     if (game.status === "finished") {
