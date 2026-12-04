@@ -95,7 +95,6 @@
       localStorage.setItem("chaos-club-profile", JSON.stringify(activeProfile.username));
       updateHighScore();
       setProfileMessage(`Connected as ${activeProfile.username}. No password; anyone can access this profile.`);
-      $("#friends-panel").classList.remove("hidden");
       await refreshFriends();
       await refreshPlayRequests();
       clearInterval(friendsRefreshTimer);
@@ -937,7 +936,6 @@
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
       clearInterval(friendsRefreshTimer);
-      $("#friends-panel").classList.add("hidden");
       localStorage.removeItem("chaos-club-profile");
       updateHighScore();
       setProfileMessage("Username changed. Load or create it to sync scores.");
