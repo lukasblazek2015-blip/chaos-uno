@@ -34,6 +34,14 @@
             <button id="save-profile" class="button button-secondary">Load / create</button>
           </div>
           <p id="profile-message" class="profile-message" aria-live="polite">Username-only profiles have no password. Anyone can view or change a profile.</p>
+          <details class="player-settings">
+            <summary>Player settings</summary>
+            <label class="setting-option" for="auto-draw">
+              <input id="auto-draw" type="checkbox">
+              <span>Automatically draw when I have no playable cards</span>
+            </label>
+            <p class="settings-hint">Off by default. This is saved in this browser on this device.</p>
+          </details>
           <div class="game-setup">
             <label>
               <span class="field-label">PEOPLE IN ROOM</span>

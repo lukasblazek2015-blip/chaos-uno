@@ -41,6 +41,11 @@ h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter
 .profile-row .button { flex-shrink: 0; font-size: 12px; }
 .profile-message { min-height: 20px; margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .profile-message.error { color: var(--coral); }
+.player-settings { max-width: 430px; margin-top: 12px; color: var(--muted); }
+.player-settings summary { width: fit-content; color: var(--yellow); cursor: pointer; font-size: 12px; font-weight: 600; }
+.setting-option { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; color: var(--ink); font-size: 12px; line-height: 1.5; }
+.setting-option input { width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--yellow); }
+.settings-hint { margin: 6px 0 0 25px; font-size: 10px; }
 .game-setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 370px; margin-top: 15px; }
 .game-setup label { min-width: 0; }
 .game-setup .field-label { margin-top: 0; }

@@ -15,6 +15,8 @@ Open `index.html` in a modern browser with an internet connection. PeerJS is loa
 
 Choose how many people and bots should play before creating a room. To play alone, choose one person and at least one bot; bot-only games do not need the online room connection. To invite friends, choose the total number of people (including you) and bots; share the room code or QR invite and the game starts once all human seats join. Bot difficulty is selected when the room is created.
 
+In **Player settings**, you can enable automatic drawing when your hand has no playable cards. It is off by default and saved only in the current browser on the current device.
+
 Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. Without a connected username, scores are stored only on that device.
 
 ## Username profiles

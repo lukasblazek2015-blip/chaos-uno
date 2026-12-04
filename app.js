@@ -22,6 +22,9 @@
   let botTimer = null;
   let pendingWildCardId = null;
   let activeProfile = null;
+  let autoDrawEnabled = readStore("chaos-club-auto-draw", false) === true;
+  let autoDrawTimer = null;
+  let autoDrawPending = false;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -389,6 +392,41 @@
     else if (connection && connection.open) connection.send({ type: "action", action });
   }
 
+  function cancelAutoDraw() {
+    clearTimeout(autoDrawTimer);
+    autoDrawTimer = null;
+    autoDrawPending = false;
+  }
+
+  function scheduleAutoDraw(isMyTurn, hand, state) {
+    const hasPlayableCard = hand.some((card) => ChaosGame.isPlayable(card, state));
+    if (!autoDrawEnabled || !isMyTurn || state.status !== "playing" || hasPlayableCard) {
+      cancelAutoDraw();
+      return false;
+    }
+    if (autoDrawPending) return true;
+
+    autoDrawPending = true;
+    autoDrawTimer = setTimeout(() => {
+      autoDrawTimer = null;
+      if (!game) {
+        cancelAutoDraw();
+        return;
+      }
+      const currentPlayerId = isHost ? game.players[game.currentPlayer]?.id : game.currentPlayer;
+      const currentHand = game.players.find((player) => player.id === localPlayerId)?.hand || [];
+      const stillCannotPlay = !currentHand.some((card) => ChaosGame.isPlayable(card, game));
+      if (!autoDrawEnabled || game.status !== "playing" || currentPlayerId !== localPlayerId || !stillCannotPlay) {
+        cancelAutoDraw();
+        return;
+      }
+
+      $("#game-status").textContent = "No playable cards — drawing automatically…";
+      doAction({ type: "draw" });
+    }, 700);
+    return true;
+  }
+
   function cardMarkup(card, playable, disabled) {
     const special = typeof card.face !== "number";
     const label = special ? ChaosGame.CARD_NAMES[card.face] : `Number ${card.face}`;
@@ -499,13 +537,18 @@
       status = "Connecting to your friend…";
       $("#game-status").className = "game-status";
     } else if (isMyTurn) {
-      status = "YOUR TURN — Play a matching card or draw one";
+      const waitingForAutoDraw = scheduleAutoDraw(isMyTurn, myHand, game);
+      status = waitingForAutoDraw && autoDrawPending
+        ? "No playable cards — drawing automatically…"
+        : "YOUR TURN — Play a matching card or draw one";
       $("#game-status").className = "game-status your-turn";
     } else {
+      scheduleAutoDraw(false, myHand, game);
       const activePlayer = players.find((player) => player.id === currentId);
       status = `${activePlayer.isBot ? "BOT'S" : "OPPONENT'S"} TURN — ${activePlayer.name} is choosing a card`;
       $("#game-status").className = "game-status waiting-turn";
     }
+    if (game.status === "finished") scheduleAutoDraw(false, myHand, game);
     $("#game-status").textContent = status;
     clearTimeout(botTimer);
     if (isHost && game.status === "playing" && players[game.currentPlayer].isBot) {
@@ -600,6 +643,7 @@
   }
 
   function leaveRoom() {
+    cancelAutoDraw();
     clearTimeout(botTimer);
     if (peer) peer.destroy();
     peer = null;
@@ -619,6 +663,13 @@
 
   $("#create-room").addEventListener("click", startHosting);
   $("#save-profile").addEventListener("click", loadOrCreateProfile);
+  $("#auto-draw").checked = autoDrawEnabled;
+  $("#auto-draw").addEventListener("change", (event) => {
+    autoDrawEnabled = event.target.checked;
+    localStorage.setItem("chaos-club-auto-draw", JSON.stringify(autoDrawEnabled));
+    if (!autoDrawEnabled) cancelAutoDraw();
+    else if (game) render();
+  });
   nameInput.addEventListener("input", () => {
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
@@ -628,7 +679,10 @@
     }
   });
   $("#join-room").addEventListener("click", joinRoom);
-  $("#draw-card").addEventListener("click", () => doAction({ type: "draw" }));
+  $("#draw-card").addEventListener("click", () => {
+    cancelAutoDraw();
+    doAction({ type: "draw" });
+  });
   $("#leave-room").addEventListener("click", leaveRoom);
   $("#show-qr").addEventListener("click", showRoomQr);
   $("#close-qr").addEventListener("click", () => $("#qr-dialog").classList.add("hidden"));
