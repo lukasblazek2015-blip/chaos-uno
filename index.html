@@ -45,6 +45,20 @@
             <div id="friend-search-result" class="friend-list"></div>
             <h3 class="friends-subtitle">Your friends</h3>
             <div id="friend-list" class="friend-list"><p class="empty-friends">Load your username profile above to see your friends.</p></div>
+            <div class="friend-room-setup">
+              <p id="invite-selection-summary" class="empty-friends">Select one or more friends to invite.</p>
+              <label>
+                <span class="field-label">BOTS IN THE SAME ROOM</span>
+                <select id="friend-game-bots" class="text-input">
+                  <option value="0">0 bots</option>
+                  <option value="1">1 bot</option>
+                  <option value="2">2 bots</option>
+                  <option value="3">3 bots</option>
+                </select>
+              </label>
+              <p class="settings-hint">You + invited friends + bots must fit in 4 seats.</p>
+              <button id="create-friend-game" class="button button-primary" type="button" disabled>Create room and invite selected friends</button>
+            </div>
             <h3 class="friends-subtitle">Play requests</h3>
             <div id="play-requests" class="friend-list"><p class="empty-friends">Load your username profile above to see play requests.</p></div>
             <p class="settings-hint">Play requests share a room invite link. Anyone can send or change requests while profiles have no password.</p>

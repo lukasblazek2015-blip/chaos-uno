@@ -25,11 +25,13 @@
   let autoDrawEnabled = readStore("chaos-club-auto-draw", false) === true;
   let autoDrawTimer = null;
   let autoDrawPending = false;
-  let pendingPlayRequestRecipient = null;
+  let pendingPlayRequestRecipients = [];
   let friendsRefreshTimer = null;
   let friendDirectory = [];
   let friendDirectoryUsernames = new Set();
   let friendDirectoryRequestId = 0;
+  let savedFriendProfiles = [];
+  const selectedFriendInvites = new Set();
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -128,6 +130,38 @@
     return `<article class="friend-card"><div class="friend-details"><strong>${escapeHtml(profile.username)}</strong><span>${wins} ${wins === 1 ? "win" : "wins"} · public profile</span></div><div class="friend-actions">${actionMarkup}</div></article>`;
   }
 
+  function renderSavedFriends() {
+    if (!activeProfile) {
+      $("#friend-list").innerHTML = '<p class="empty-friends">Load your username profile above to see your friends.</p>';
+      $("#invite-selection-summary").textContent = "Load your username profile to invite friends.";
+      $("#create-friend-game").disabled = true;
+      return;
+    }
+
+    if (!savedFriendProfiles.length) {
+      $("#friend-list").innerHTML = '<p class="empty-friends">No friends added yet. Browse accounts above to add some.</p>';
+    } else {
+      $("#friend-list").innerHTML = savedFriendProfiles.map((profile) => {
+        const selected = selectedFriendInvites.has(profile.username);
+        const inviteButton = `<button class="button ${selected ? "button-primary" : "button-secondary"}" data-friend-action="toggle-invite" data-username="${escapeHtml(profile.username)}">${selected ? "Selected" : "Select invite"}</button>`;
+        return profileMarkup(profile,
+          `${inviteButton}
+           <button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove</button>`
+        );
+      }).join("");
+    }
+
+    const count = selectedFriendInvites.size;
+    const botCount = Number($("#friend-game-bots").value);
+    const hasRoom = count > 0 && 1 + count + botCount <= 4;
+    $("#invite-selection-summary").textContent = !count
+      ? "Select one or more friends to invite."
+      : hasRoom
+        ? `${count} friend${count === 1 ? "" : "s"} selected with ${botCount} bot${botCount === 1 ? "" : "s"}.`
+        : "Too many players selected. Reduce friends or bots to fit 4 seats.";
+    $("#create-friend-game").disabled = !hasRoom;
+  }
+
   function renderFriendDirectory() {
     const query = normalizedUsername($("#friend-search").value);
     const matches = friendDirectory.filter((profile) =>
@@ -215,7 +249,9 @@
       if (error) throw error;
       const usernames = (links || []).map((link) => link.friend_username);
       if (!usernames.length) {
-        $("#friend-list").innerHTML = '<p class="empty-friends">No friends added yet. Search for a username above.</p>';
+        savedFriendProfiles = [];
+        selectedFriendInvites.clear();
+        renderSavedFriends();
         return;
       }
       const { data: profiles, error: profileError } = await profileClient
@@ -223,10 +259,12 @@
         .select("username,wins,created_at")
         .in("username", usernames);
       if (profileError) throw profileError;
-      $("#friend-list").innerHTML = (profiles || []).map((profile) => profileMarkup(profile,
-        `<button class="button button-secondary" data-friend-action="request" data-username="${escapeHtml(profile.username)}">Request to play</button>
-         <button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove</button>`
-      )).join("") || '<p class="empty-friends">Friend profiles are unavailable.</p>';
+      savedFriendProfiles = profiles || [];
+      const currentFriends = new Set(savedFriendProfiles.map((profile) => profile.username));
+      for (const username of selectedFriendInvites) {
+        if (!currentFriends.has(username)) selectedFriendInvites.delete(username);
+      }
+      renderSavedFriends();
     } catch (error) {
       $("#friend-list").innerHTML = `<p class="empty-friends error">${escapeHtml(error.message)}</p>`;
     }
@@ -307,24 +345,55 @@
       status: "pending"
     });
     if (error) throw error;
-    setFriendMessage(`Play request sent to ${username}. Your room is open; they can accept from their Friends section.`);
-    await refreshPlayRequests();
   }
 
-  async function requestFriendToPlay(username) {
+  function toggleFriendInvite(username) {
     if (!activeProfile) {
-      setFriendMessage("Load your username profile before sending a play request.", true);
+      setFriendMessage("Load your username profile before selecting friends to invite.", true);
+      return;
+    }
+    if (selectedFriendInvites.has(username)) {
+      selectedFriendInvites.delete(username);
+    } else {
+      const botCount = Number($("#friend-game-bots").value);
+      if (1 + selectedFriendInvites.size + 1 + botCount > 4) {
+        setFriendMessage(`With ${botCount} bot${botCount === 1 ? "" : "s"}, there is no seat left for another friend.`, true);
+        return;
+      }
+      selectedFriendInvites.add(username);
+    }
+    renderSavedFriends();
+    setFriendMessage(selectedFriendInvites.size
+      ? "Choose your bot count, then create one room to invite everyone selected."
+      : "Select one or more friends to invite.");
+  }
+
+  function createFriendGame() {
+    if (!activeProfile) {
+      setFriendMessage("Load your username profile before inviting friends.", true);
       return;
     }
     if (peer || game) {
-      setFriendMessage("Leave your current room or game before requesting another one.", true);
+      setFriendMessage("Leave your current room or game before creating a friend room.", true);
       return;
     }
 
-    $("#human-count").value = "2";
-    $("#bot-count").value = "0";
-    pendingPlayRequestRecipient = username;
-    setFriendMessage(`Opening a room for you and ${username}…`);
+    const invitees = [...selectedFriendInvites];
+    const botCount = Number($("#friend-game-bots").value);
+    if (!invitees.length) {
+      setFriendMessage("Select at least one friend to invite.", true);
+      return;
+    }
+    if (1 + invitees.length + botCount > 4) {
+      setFriendMessage("You, the selected friends, and bots can use at most 4 seats.", true);
+      return;
+    }
+
+    $("#human-count").value = String(invitees.length + 1);
+    $("#bot-count").value = String(botCount);
+    pendingPlayRequestRecipients = invitees;
+    $("#create-friend-game").disabled = true;
+    setFriendMessage(`Opening one room for you, ${invitees.length} friend${invitees.length === 1 ? "" : "s"}${botCount ? `, and ${botCount} bot${botCount === 1 ? "" : "s"}` : ""}…`);
     startHosting();
   }
 
@@ -336,7 +405,7 @@
     try {
       if (button.dataset.friendAction === "add") await addFriend(username);
       else if (button.dataset.friendAction === "remove") await removeFriend(username);
-      else if (button.dataset.friendAction === "request") await requestFriendToPlay(username);
+      else if (button.dataset.friendAction === "toggle-invite") toggleFriendInvite(username);
     } catch (error) {
       setFriendMessage(`Friend action failed: ${error.message}`, true);
     } finally {
@@ -390,9 +459,10 @@
 
   function fail(message) {
     setMessage(message);
-    if (pendingPlayRequestRecipient) {
+    if (pendingPlayRequestRecipients.length) {
       setFriendMessage(`Could not open a play-request room: ${message}`, true);
-      pendingPlayRequestRecipient = null;
+      pendingPlayRequestRecipients = [];
+      renderSavedFriends();
     }
     clearTimeout(botTimer);
     if (peer) peer.destroy();
@@ -417,12 +487,14 @@
     const botCount = Number($("#bot-count").value);
     if (humanCount + botCount < 2 || humanCount + botCount > 4) {
       setMessage("Choose 2–4 total seats. Add at least one friend or bot.");
-      pendingPlayRequestRecipient = null;
+      pendingPlayRequestRecipients = [];
+      renderSavedFriends();
       return;
     }
     if (humanCount > 1 && typeof Peer === "undefined") {
       setMessage("PeerJS could not load. Check your internet connection and try again.");
-      pendingPlayRequestRecipient = null;
+      pendingPlayRequestRecipients = [];
+      renderSavedFriends();
       return;
     }
 
@@ -449,12 +521,24 @@
       $("#active-room-code").textContent = id;
       showGame();
       showLobby("Waiting for friends to join…");
-      if (pendingPlayRequestRecipient) {
-        const recipient = pendingPlayRequestRecipient;
-        pendingPlayRequestRecipient = null;
-        sendPlayRequest(recipient, id).catch((error) => {
-          setFriendMessage(`Room opened, but the play request could not be saved: ${error.message}`, true);
-        });
+      if (pendingPlayRequestRecipients.length) {
+        const recipients = pendingPlayRequestRecipients;
+        pendingPlayRequestRecipients = [];
+        Promise.allSettled(recipients.map((recipient) => sendPlayRequest(recipient, id)))
+          .then(async (results) => {
+            const sent = results.filter((result) => result.status === "fulfilled").length;
+            const failed = results.length - sent;
+            await refreshPlayRequests();
+            if (failed) {
+              const errors = results
+                .filter((result) => result.status === "rejected")
+                .map((result) => result.reason.message);
+              setFriendMessage(`Room opened; sent ${sent} of ${results.length} invites. Some failed: ${errors.join("; ")}`, true);
+            } else {
+              setFriendMessage(`Invites sent to ${sent} friends. They can accept from Play requests.`);
+            }
+            renderSavedFriends();
+          });
       }
     });
     hostPeer.on("connection", (conn) => {
@@ -950,6 +1034,8 @@
   });
   $("#friend-search-result").addEventListener("click", handleFriendAction);
   $("#friend-list").addEventListener("click", handleFriendAction);
+  $("#create-friend-game").addEventListener("click", createFriendGame);
+  $("#friend-game-bots").addEventListener("change", renderSavedFriends);
   $("#play-requests").addEventListener("click", handlePlayRequestAction);
   $("#auto-draw").checked = autoDrawEnabled;
   $("#auto-draw").addEventListener("change", (event) => {
@@ -962,6 +1048,9 @@
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
       friendDirectoryUsernames = new Set();
+      selectedFriendInvites.clear();
+      savedFriendProfiles = [];
+      renderSavedFriends();
       renderFriendDirectory();
       clearInterval(friendsRefreshTimer);
       localStorage.removeItem("chaos-club-profile");

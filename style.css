@@ -55,6 +55,10 @@ h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter
 .friend-actions .button { min-height: 34px; padding: 0 9px; font-size: 10px; }
 .friend-self { color: var(--muted); font-size: 10px; text-align: right; }
 .empty-friends { margin: 2px 0; }
+.friend-room-setup { display: grid; gap: 8px; margin-top: 12px; }
+.friend-room-setup .field-label { margin-bottom: 5px; }
+.friend-room-setup .settings-hint { margin: 0; }
+.friend-room-setup > .button { justify-content: center; text-align: center; }
 .request-status { justify-content: flex-start; }
 .player-settings { max-width: 430px; margin-top: 12px; color: var(--muted); }
 .player-settings summary { width: fit-content; color: var(--yellow); cursor: pointer; font-size: 12px; font-weight: 600; }
