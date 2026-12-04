@@ -25,7 +25,7 @@
         <div class="hero-copy">
           <p class="eyebrow">A tiny game for big drama</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
-          <p class="intro">A fast, silly color-and-number card battle. Make a room, send your friend the code, and let the chaos begin.</p>
+          <p class="intro">A fast, silly number-card battle. Match the color or number, make a room, and let the chaos begin.</p>
           <label class="field-label" for="player-name">YOUR NAME</label>
           <input id="player-name" class="text-input" maxlength="18" autocomplete="nickname" placeholder="Captain Snack">
           <div class="home-actions">
@@ -38,16 +38,16 @@
           <p id="home-message" class="message" aria-live="polite"></p>
         </div>
         <div class="hero-art" aria-hidden="true">
-          <div class="spark spark-one">✦</div><div class="spark spark-two">✳</div>
-          <div class="art-card art-card-back">?</div>
-          <div class="art-card art-card-blue"><span>7</span><small>NO THOUGHTS<br>JUST VIBES</small></div>
-          <div class="art-card art-card-yellow"><span>↻</span><small>REVERSE<br>YOUR PLANS</small></div>
+          <div class="spark spark-one">✧</div><div class="spark spark-two">✧</div>
+          <div class="art-card art-card-back">8</div>
+          <div class="art-card art-card-blue">7</div>
+          <div class="art-card art-card-yellow">2</div>
         </div>
       </div>
       <section class="rules">
         <div><span class="rule-number">01</span><p>Match the color or number. First to ditch every card wins.</p></div>
-        <div><span class="rule-number">02</span><p>Skip, reverse, and hit your friend with a snack-tax +2.</p></div>
-        <div><span class="rule-number">03</span><p>Wild cards change the color. Friendship is optional.</p></div>
+        <div><span class="rule-number">02</span><p>Draw a card if you can't make a match. Keep the game moving.</p></div>
+        <div><span class="rule-number">03</span><p>There are no special cards. Just numbers, colors, and friendly rivalry.</p></div>
       </section>
       <section class="score-panel">
         <div><p class="eyebrow">YOUR LOCAL RECORD</p><h2>Hall of chaos</h2></div>
@@ -71,15 +71,6 @@
           <div id="current-color" class="current-color"><span></span></div>
         </div>
         <div id="player-area" class="player-area"></div>
-      </div>
-      <div id="color-picker" class="color-picker hidden" role="dialog" aria-modal="true" aria-label="Choose a color">
-        <p>Pick the next color</p>
-        <div class="color-options">
-          <button data-color="coral" class="color-choice coral" aria-label="Coral"></button>
-          <button data-color="blue" class="color-choice blue" aria-label="Blue"></button>
-          <button data-color="yellow" class="color-choice yellow" aria-label="Yellow"></button>
-          <button data-color="green" class="color-choice green" aria-label="Green"></button>
-        </div>
       </div>
     </section>
     <footer>Made for friendly rivalries and extremely questionable decisions.</footer>

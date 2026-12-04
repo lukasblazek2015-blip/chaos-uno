@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   color-scheme: dark;
@@ -6,7 +6,7 @@
   --muted: #aaa8bd;
   --panel: #201f38;
   --line: rgba(255,255,255,.12);
-  --coral: #ff6e69;
+  --coral: #f21825;
   --blue: #66a8ff;
   --yellow: #ffce53;
   --green: #64d5a4;
@@ -46,12 +46,10 @@ h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter
 .code-input { min-width: 0; flex: 1; }
 .message { min-height: 20px; color: var(--yellow); font-size: 13px; }
 .hero-art { position: relative; height: 360px; }
-.art-card { position: absolute; width: 172px; height: 245px; border: 6px solid #fff9; border-radius: 18px; box-shadow: 0 24px 60px #08071880; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.art-card span { font-size: 83px; font-weight: 700; line-height: 1; }
-.art-card small { margin-top: 18px; text-align: center; font: 10px/1.5 "DM Mono", monospace; }
-.art-card-blue { top: 35px; left: 80px; transform: rotate(-14deg); background: var(--blue); color: #171629; }
-.art-card-yellow { top: 78px; left: 205px; transform: rotate(12deg); background: var(--yellow); color: #171629; }
-.art-card-back { top: 14px; left: 222px; transform: rotate(27deg); background: var(--coral); color: #fff; font-size: 110px; opacity: .8; }
+.art-card { position: absolute; display: grid; place-items: center; width: 150px; height: 215px; border: 5px solid #111; border-radius: 24px; box-shadow: 0 24px 60px #08071880; color: #111; font: 500 126px/1 "Caveat", "Comic Sans MS", cursive; }
+.art-card-blue { top: 35px; left: 80px; transform: rotate(-14deg); background: var(--blue); }
+.art-card-yellow { top: 78px; left: 205px; transform: rotate(12deg); background: var(--yellow); }
+.art-card-back { top: 14px; left: 222px; transform: rotate(27deg); background: var(--coral); }
 .spark { position: absolute; color: var(--yellow); font-size: 34px; }
 .spark-one { top: 2px; left: 72px; }
 .spark-two { bottom: 42px; right: 12px; color: var(--coral); font-size: 45px; }
@@ -87,12 +85,11 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .table-center { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 21px; transform: translate(-50%, -50%); }
 .deck-stack { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .deck-stack > span { color: var(--muted); font-size: 9px; }
-.deck-card, .playing-card { width: 72px; height: 105px; border: 4px solid #fff; border-radius: 12px; box-shadow: 0 8px 20px #0005; color: #1c1b30; font-size: 44px; font-weight: 700; }
-.deck-card { border-color: #fff; background: repeating-linear-gradient(45deg, #ff6e69, #ff6e69 7px, #ee5d61 7px, #ee5d61 14px); color: #fff; transform: rotate(-7deg); }
+.deck-card, .playing-card { width: 72px; height: 105px; border: 4px solid #111; border-radius: 18px; box-shadow: 0 8px 20px #0005; color: #111; font: 500 65px/1 "Caveat", "Comic Sans MS", cursive; }
+.deck-card { background: var(--coral); transform: rotate(-7deg); }
 .discard-pile { min-width: 72px; min-height: 105px; }
 .discard-pile .playing-card { pointer-events: none; }
-.playing-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px; font-size: 33px; transition: transform .12s, box-shadow .12s; }
-.playing-card small { max-width: 62px; font: 6px/1.15 "DM Mono", monospace; text-align: center; }
+.playing-card { display: grid; place-items: center; padding: 0; transition: transform .12s, box-shadow .12s; }
 .playing-card.coral, .color-choice.coral, .current-color span.coral { background-color: var(--coral); }
 .playing-card.blue, .color-choice.blue, .current-color span.blue { background-color: var(--blue); }
 .playing-card.yellow, .color-choice.yellow, .current-color span.yellow { background-color: var(--yellow); }
@@ -106,12 +103,6 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .hand .playing-card:hover:not(:disabled) { z-index: 1; transform: translateY(-12px) rotate(-2deg); }
 .hand .playing-card:disabled { cursor: default; filter: saturate(.72); }
 .hand .playing-card.playable { box-shadow: 0 0 0 2px var(--yellow), 0 8px 20px #0005; }
-.color-picker { position: fixed; z-index: 5; top: 50%; left: 50%; width: min(300px, calc(100vw - 32px)); padding: 21px; border: 1px solid var(--line); border-radius: 14px; background: #25243f; box-shadow: 0 20px 80px #000a; transform: translate(-50%, -50%); }
-.color-picker p { margin: 0 0 14px; font-weight: 700; }
-.color-options { display: flex; gap: 11px; }
-.color-choice { width: 47px; height: 47px; border: 3px solid white; border-radius: 50%; }
-.color-choice:hover { transform: scale(1.08); }
-
 @media (max-width: 700px) {
   .page { width: min(100% - 28px, 540px); }
   .topbar { height: 66px; }
@@ -129,8 +120,7 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
   .opponent-area { top: 15px; }
   .player-area { bottom: 10px; }
   .table-center { gap: 11px; }
-  .deck-card, .playing-card { width: 60px; height: 88px; border-radius: 10px; font-size: 28px; }
-  .playing-card small { font-size: 5px; }
+  .deck-card, .playing-card { width: 60px; height: 88px; border-radius: 15px; font-size: 54px; }
   .discard-pile { min-width: 60px; min-height: 88px; }
   .hand { min-height: 95px; }
   .hand .playing-card { margin-left: -22px; }

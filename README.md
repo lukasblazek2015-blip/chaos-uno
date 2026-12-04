@@ -1,6 +1,6 @@
 # Chaos Club
 
-Chaos Club is an original, mobile-friendly two-player card game. Match the top card by color or number, play action cards, and be the first to empty your hand.
+Chaos Club is an original, mobile-friendly two-player number-card game. Match the top card by color or number and be the first to empty your hand. Every card is a number card; there are no special cards.
 
 ## Play locally
 

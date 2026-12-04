@@ -12,7 +12,6 @@
   let game = null;
   let localPlayerId = null;
   let isHost = false;
-  let pendingWildCardId = null;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -183,16 +182,8 @@
     else if (connection && connection.open) connection.send({ type: "action", action });
   }
 
-  function faceLabel(face) {
-    return typeof face === "number" ? String(face) : ChaosGame.ACTIONS[face].symbol;
-  }
-
-  function faceName(face) {
-    return typeof face === "number" ? `Number ${face}` : ChaosGame.CARD_NAMES[face];
-  }
-
   function cardMarkup(card, playable, disabled) {
-    return `<button class="playing-card ${card.color} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${faceName(card.face)}`)}"><span>${faceLabel(card.face)}</span><small>${escapeHtml(faceName(card.face))}</small></button>`;
+    return `<button class="playing-card ${card.color} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${card.face}`)}">${card.face}</button>`;
   }
 
   function render() {
@@ -279,17 +270,7 @@
     if (!button || button.disabled) return;
     const card = game.players.find((player) => player.id === localPlayerId).hand.find((item) => item.id === button.dataset.cardId);
     if (!card) return;
-    if (card.face === "wild" || card.face === "wild4") {
-      pendingWildCardId = card.id;
-      $("#color-picker").classList.remove("hidden");
-    } else doAction({ type: "play", cardId: card.id });
-  });
-  $("#color-picker").addEventListener("click", (event) => {
-    const choice = event.target.closest("[data-color]");
-    if (!choice || !pendingWildCardId) return;
-    doAction({ type: "play", cardId: pendingWildCardId, color: choice.dataset.color });
-    pendingWildCardId = null;
-    $("#color-picker").classList.add("hidden");
+    doAction({ type: "play", cardId: card.id });
   });
 
   const joinParameter = new URLSearchParams(location.search).get("join");
