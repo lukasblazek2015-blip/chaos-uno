@@ -266,7 +266,9 @@
       if (source) flight = { card: source.cloneNode(true), rect: source.getBoundingClientRect() };
     }
 
-    $("#opponent-area").innerHTML = `<div class="opponent-meta ${currentId === opponent.id ? "active" : ""}">${escapeHtml(opponent.name)} · ${opponentCount} cards ${currentId === opponent.id ? "· THEIR TURN" : ""}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 12) }, () => '<span class="mini-back"></span>').join("")}</div>`;
+    $("#opponent-area").classList.toggle("turn-active", currentId === opponent.id && game.status === "playing");
+    $("#player-area").classList.toggle("turn-active", isMyTurn);
+    $("#opponent-area").innerHTML = `<div class="opponent-meta ${currentId === opponent.id ? "active" : ""}">${escapeHtml(opponent.name)} · ${opponentCount} cards ${currentId === opponent.id ? "· OPPONENT'S TURN" : ""}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 12) }, () => '<span class="mini-back"></span>').join("")}</div>`;
     $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards ${isMyTurn ? "· YOUR TURN" : ""}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
     $("#discard-pile").innerHTML = cardMarkup(topCard, false, true);
     $("#current-color").innerHTML = `<span class="${currentColor}"></span>`;
@@ -278,9 +280,17 @@
       const winner = players.find((player) => player.id === game.winnerId);
       status = winner.id === localPlayerId ? "You win! Your friend is legally required to be dramatic about it." : `${winner.name} wins. Demand a rematch immediately.`;
       if (isHost) sendState();
-    } else if (!game.id) status = "Connecting to your friend…";
-    else if (isMyTurn) status = "Your turn. Choose a matching card or draw one.";
-    else status = `Waiting for ${opponent.name} to make a move…`;
+      $("#game-status").className = "game-status game-over";
+    } else if (!game.id) {
+      status = "Connecting to your friend…";
+      $("#game-status").className = "game-status";
+    } else if (isMyTurn) {
+      status = "YOUR TURN — Play a matching card or draw one";
+      $("#game-status").className = "game-status your-turn";
+    } else {
+      status = `OPPONENT'S TURN — ${opponent.name} is choosing a card`;
+      $("#game-status").className = "game-status waiting-turn";
+    }
     $("#game-status").textContent = status;
   }
 

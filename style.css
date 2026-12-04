@@ -72,13 +72,19 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .room-strip { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 10px; }
 .room-strip strong { overflow: hidden; color: var(--ink); font-size: 11px; text-overflow: ellipsis; }
 .copy-button { margin-left: auto; border: 0; background: none; color: var(--yellow); font-size: 11px; }
-.game-status { min-height: 22px; margin: 14px 0; color: var(--yellow); text-align: center; font-size: 14px; font-weight: 600; }
+.game-status { display: grid; min-height: 42px; place-items: center; margin: 14px 0; padding: 8px 14px; border: 1px solid transparent; border-radius: 12px; color: var(--muted); text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .03em; transition: background-color .2s, color .2s, box-shadow .2s; }
+.game-status.your-turn { border-color: #ffce5399; background: linear-gradient(100deg, #ffce5326, #ffce5310); color: var(--yellow); box-shadow: 0 0 22px #ffce5322; font-size: 15px; }
+.game-status.waiting-turn { border-color: #66a8ff55; background: #66a8ff12; color: #a9ccff; }
+.game-status.game-over { border-color: #64d5a455; background: #64d5a414; color: var(--green); }
 .table { position: relative; min-height: 430px; overflow: hidden; border: 1px solid #ffffff10; border-radius: 20px; background: radial-gradient(ellipse at center, #292844 0%, #1c1b33 67%); }
 .opponent-area, .player-area { position: absolute; right: 0; left: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .opponent-area { top: 20px; }
 .player-area { bottom: 16px; }
+.opponent-area.turn-active, .player-area.turn-active { z-index: 1; }
+.opponent-area.turn-active .opponent-meta, .player-area.turn-active .player-meta { padding: 6px 12px; border: 1px solid #ffce5399; border-radius: 99px; background: #ffce5326; color: var(--yellow); font-weight: 700; box-shadow: 0 0 18px #ffce5322; }
+.opponent-area.turn-active .opponent-cards, .player-area.turn-active .hand { filter: drop-shadow(0 0 7px #ffce5344); }
+.player-area.turn-active .hand .playing-card.playable { transform: translateY(-5px); box-shadow: 0 0 0 3px var(--yellow), 0 8px 24px #ffce5366; }
 .opponent-meta { color: var(--muted); font-size: 10px; }
-.opponent-meta.active, .player-meta.active { color: var(--yellow); }
 .opponent-cards { display: flex; justify-content: center; min-height: 47px; }
 .mini-back { width: 29px; height: 44px; margin-left: -13px; border: 2px solid #f8f6ff; border-radius: 6px; background: repeating-linear-gradient(45deg, #ff6e69, #ff6e69 4px, #ed555e 4px, #ed555e 8px); }
 .mini-back:first-child { margin-left: 0; }
