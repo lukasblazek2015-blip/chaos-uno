@@ -34,6 +34,21 @@
             <button id="save-profile" class="button button-secondary">Load / create</button>
           </div>
           <p id="profile-message" class="profile-message" aria-live="polite">Username-only profiles have no password. Anyone can view or change a profile.</p>
+          <section id="friends-panel" class="friends-panel hidden" aria-labelledby="friends-title">
+            <h2 id="friends-title">Friends</h2>
+            <p class="friends-note">Find a username to see their public wins and add them. Usernames are not verified.</p>
+            <div class="profile-row">
+              <input id="friend-search" class="text-input" maxlength="18" autocomplete="off" placeholder="Friend's username" aria-label="Friend's username">
+              <button id="search-friend" class="button button-secondary">Find</button>
+            </div>
+            <p id="friend-message" class="profile-message" aria-live="polite"></p>
+            <div id="friend-search-result" class="friend-list"></div>
+            <h3 class="friends-subtitle">Your friends</h3>
+            <div id="friend-list" class="friend-list"></div>
+            <h3 class="friends-subtitle">Play requests</h3>
+            <div id="play-requests" class="friend-list"></div>
+            <p class="settings-hint">Play requests share a room invite link. Anyone can send or change requests while profiles have no password.</p>
+          </section>
           <details class="player-settings">
             <summary>Player settings</summary>
             <label class="setting-option" for="auto-draw">

@@ -21,9 +21,15 @@ Rooms use PeerJS for connection signaling and send game moves directly between t
 
 ## Username profiles
 
-The app uses the `chaos-games` Supabase project to store usernames and win counts. In Supabase, open **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql), then open the game and use **Load / create** beside your username. The profile loads on other devices when you enter the same username.
+The app uses the `chaos-games` Supabase project to store usernames and win counts. In Supabase, open **SQL Editor** and run [`supabase/schema.sql`](./supabase/schema.sql). To enable friends and play requests, also run [`supabase/friends.sql`](./supabase/friends.sql). Then open the game and use **Load / create** beside your username. The profile loads on other devices when you enter the same username.
 
 Profiles are intentionally password-free and public: anyone can view, claim, or change any username and win count. Do not use a real name or store private information. The browser uses a publishable API key; never put a Supabase secret or service-role key in the site.
+
+## Friends and play requests
+
+After loading a username, use **Friends** to find another existing username and see their public win count. Add or remove them from your list. Select **Request to play** to open a two-player room and send them a request; they can accept or decline it from their own **Friends → Play requests** list. Incoming requests are checked about every 10 seconds. Both players need the game open and an internet connection while playing.
+
+Friend links and play requests are public database records, not identity-verified invitations. Anyone can view or alter them, and username-only profiles can be impersonated. Only share usernames you are comfortable making public.
 
 ## Test
 

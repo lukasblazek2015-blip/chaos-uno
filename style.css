@@ -41,6 +41,20 @@ h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter
 .profile-row .button { flex-shrink: 0; font-size: 12px; }
 .profile-message { min-height: 20px; margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .profile-message.error { color: var(--coral); }
+.friends-panel { max-width: 430px; margin-top: 21px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #201f38; }
+.friends-panel h2 { margin: 0; font-size: 20px; }
+.friends-note { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.friends-panel .profile-row { max-width: none; }
+.friends-subtitle { margin: 19px 0 8px; color: var(--yellow); font-size: 13px; }
+.friend-list { display: grid; gap: 7px; }
+.friend-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #1b1a30; }
+.friend-details { display: grid; min-width: 0; gap: 3px; }
+.friend-details strong { overflow-wrap: anywhere; font-size: 12px; }
+.friend-details span, .empty-friends { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.friend-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.friend-actions .button { min-height: 34px; padding: 0 9px; font-size: 10px; }
+.empty-friends { margin: 2px 0; }
+.request-status { justify-content: flex-start; }
 .player-settings { max-width: 430px; margin-top: 12px; color: var(--muted); }
 .player-settings summary { width: fit-content; color: var(--yellow); cursor: pointer; font-size: 12px; font-weight: 600; }
 .setting-option { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; color: var(--ink); font-size: 12px; line-height: 1.5; }

@@ -25,6 +25,8 @@
   let autoDrawEnabled = readStore("chaos-club-auto-draw", false) === true;
   let autoDrawTimer = null;
   let autoDrawPending = false;
+  let pendingPlayRequestRecipient = null;
+  let friendsRefreshTimer = null;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -93,11 +95,252 @@
       localStorage.setItem("chaos-club-profile", JSON.stringify(activeProfile.username));
       updateHighScore();
       setProfileMessage(`Connected as ${activeProfile.username}. No password; anyone can access this profile.`);
+      $("#friends-panel").classList.remove("hidden");
+      await refreshFriends();
+      await refreshPlayRequests();
+      clearInterval(friendsRefreshTimer);
+      friendsRefreshTimer = setInterval(() => {
+        refreshPlayRequests();
+      }, 10000);
     } catch (error) {
       setProfileMessage(`Could not load profile: ${error.message}. Check that the profile database setup is complete.`, true);
     } finally {
       button.disabled = false;
       nameInput.disabled = false;
+    }
+  }
+
+  function setFriendMessage(text, isError) {
+    const message = $("#friend-message");
+    message.textContent = text;
+    message.classList.toggle("error", Boolean(isError));
+  }
+
+  function normalizedUsername(value) {
+    return value.trim().toLowerCase();
+  }
+
+  async function findProfile(username) {
+    const { data, error } = await profileClient
+      .from("player_profiles")
+      .select("username,wins,created_at")
+      .eq("username", username)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  function profileMarkup(profile, actionMarkup) {
+    const wins = Number(profile.wins) || 0;
+    return `<article class="friend-card"><div class="friend-details"><strong>${escapeHtml(profile.username)}</strong><span>${wins} ${wins === 1 ? "win" : "wins"} · public profile</span></div><div class="friend-actions">${actionMarkup}</div></article>`;
+  }
+
+  async function searchFriend() {
+    if (!activeProfile || !profileClient) {
+      setFriendMessage("Load your username profile before finding friends.", true);
+      return;
+    }
+
+    const username = normalizedUsername($("#friend-search").value);
+    if (!/^[a-z0-9_]{3,18}$/.test(username)) {
+      setFriendMessage("Enter a username with 3–18 letters, numbers, or underscores.", true);
+      return;
+    }
+    if (username === activeProfile.username) {
+      setFriendMessage("That is your own username.", true);
+      return;
+    }
+
+    $("#search-friend").disabled = true;
+    $("#friend-search-result").replaceChildren();
+    setFriendMessage("Looking up profile…");
+    try {
+      const profile = await findProfile(username);
+      if (!profile) {
+        setFriendMessage("No profile found. Ask them to create this username in the game first.");
+        return;
+      }
+
+      const { data: link, error } = await profileClient
+        .from("player_friends")
+        .select("friend_username")
+        .eq("username", activeProfile.username)
+        .eq("friend_username", profile.username)
+        .maybeSingle();
+      if (error) throw error;
+      const button = link
+        ? `<button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove friend</button>`
+        : `<button class="button button-secondary" data-friend-action="add" data-username="${escapeHtml(profile.username)}">Add friend</button>`;
+      $("#friend-search-result").innerHTML = profileMarkup(profile, button);
+      setFriendMessage("Profile found. Usernames are public and not verified.");
+    } catch (error) {
+      setFriendMessage(`Could not search profiles: ${error.message}`, true);
+    } finally {
+      $("#search-friend").disabled = false;
+    }
+  }
+
+  async function refreshFriends() {
+    if (!activeProfile || !profileClient) return;
+    try {
+      const { data: links, error } = await profileClient
+        .from("player_friends")
+        .select("friend_username")
+        .eq("username", activeProfile.username)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const usernames = (links || []).map((link) => link.friend_username);
+      if (!usernames.length) {
+        $("#friend-list").innerHTML = '<p class="empty-friends">No friends added yet. Search for a username above.</p>';
+        return;
+      }
+      const { data: profiles, error: profileError } = await profileClient
+        .from("player_profiles")
+        .select("username,wins,created_at")
+        .in("username", usernames);
+      if (profileError) throw profileError;
+      $("#friend-list").innerHTML = (profiles || []).map((profile) => profileMarkup(profile,
+        `<button class="button button-secondary" data-friend-action="request" data-username="${escapeHtml(profile.username)}">Request to play</button>
+         <button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove</button>`
+      )).join("") || '<p class="empty-friends">Friend profiles are unavailable.</p>';
+    } catch (error) {
+      $("#friend-list").innerHTML = `<p class="empty-friends error">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function refreshPlayRequests() {
+    if (!activeProfile || !profileClient) return;
+    try {
+      const [incoming, outgoing] = await Promise.all([
+        profileClient.from("play_requests")
+          .select("id,from_username,to_username,room_code,invite_url,status,created_at")
+          .eq("to_username", activeProfile.username)
+          .eq("status", "pending")
+          .order("created_at", { ascending: false }),
+        profileClient.from("play_requests")
+          .select("id,from_username,to_username,status,created_at")
+          .eq("from_username", activeProfile.username)
+          .in("status", ["pending", "accepted", "declined"])
+          .order("created_at", { ascending: false })
+          .limit(10)
+      ]);
+      if (incoming.error) throw incoming.error;
+      if (outgoing.error) throw outgoing.error;
+
+      const requesters = [...new Set((incoming.data || []).map((request) => request.from_username))];
+      const { data: profiles, error: profileError } = requesters.length
+        ? await profileClient.from("player_profiles").select("username,wins").in("username", requesters)
+        : { data: [], error: null };
+      if (profileError) throw profileError;
+      const byName = new Map((profiles || []).map((profile) => [profile.username, profile]));
+      const inboundMarkup = (incoming.data || []).map((request) => {
+        const profile = byName.get(request.from_username) || { username: request.from_username, wins: 0 };
+        return profileMarkup(profile,
+          `<button class="button button-primary" data-request-action="accept" data-request-id="${request.id}" data-room-code="${escapeHtml(request.room_code)}">Accept</button>
+           <button class="button button-quiet" data-request-action="decline" data-request-id="${request.id}">Decline</button>`
+        );
+      }).join("");
+      const outgoingMarkup = (outgoing.data || []).map((request) =>
+        `<article class="friend-card request-status"><div class="friend-details"><strong>To ${escapeHtml(request.to_username)}</strong><span>Play request · ${escapeHtml(request.status)}</span></div></article>`
+      ).join("");
+      $("#play-requests").innerHTML = inboundMarkup + outgoingMarkup ||
+        '<p class="empty-friends">No play requests yet.</p>';
+    } catch (error) {
+      $("#play-requests").innerHTML = `<p class="empty-friends error">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function addFriend(username) {
+    if (!activeProfile) return;
+    const { error } = await profileClient.from("player_friends").insert({
+      username: activeProfile.username,
+      friend_username: username
+    });
+    if (error && error.code !== "23505") throw error;
+    await refreshFriends();
+    await searchFriend();
+    setFriendMessage(`${username} added to your friends.`);
+  }
+
+  async function removeFriend(username) {
+    if (!activeProfile) return;
+    const { error } = await profileClient.from("player_friends").delete()
+      .eq("username", activeProfile.username)
+      .eq("friend_username", username);
+    if (error) throw error;
+    await refreshFriends();
+    if (normalizedUsername($("#friend-search").value) === username) await searchFriend();
+  }
+
+  async function sendPlayRequest(username, roomCode) {
+    if (!activeProfile) throw new Error("Load your username profile first.");
+    const invite = `${location.origin}${location.pathname}?join=${encodeURIComponent(roomCode)}`;
+    const { error } = await profileClient.from("play_requests").insert({
+      from_username: activeProfile.username,
+      to_username: username,
+      room_code: roomCode,
+      invite_url: invite,
+      status: "pending"
+    });
+    if (error) throw error;
+    setFriendMessage(`Play request sent to ${username}. Your room is open; they can accept from their Friends section.`);
+    await refreshPlayRequests();
+  }
+
+  async function requestFriendToPlay(username) {
+    if (!activeProfile) {
+      setFriendMessage("Load your username profile before sending a play request.", true);
+      return;
+    }
+    if (peer || game) {
+      setFriendMessage("Leave your current room or game before requesting another one.", true);
+      return;
+    }
+
+    $("#human-count").value = "2";
+    $("#bot-count").value = "0";
+    pendingPlayRequestRecipient = username;
+    setFriendMessage(`Opening a room for you and ${username}…`);
+    startHosting();
+  }
+
+  async function handleFriendAction(event) {
+    const button = event.target.closest("[data-friend-action]");
+    if (!button) return;
+    const username = button.dataset.username;
+    button.disabled = true;
+    try {
+      if (button.dataset.friendAction === "add") await addFriend(username);
+      else if (button.dataset.friendAction === "remove") await removeFriend(username);
+      else if (button.dataset.friendAction === "request") await requestFriendToPlay(username);
+    } catch (error) {
+      setFriendMessage(`Friend action failed: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function handlePlayRequestAction(event) {
+    const button = event.target.closest("[data-request-action]");
+    if (!button || !activeProfile) return;
+    button.disabled = true;
+    const requestId = Number(button.dataset.requestId);
+    try {
+      const status = button.dataset.requestAction === "accept" ? "accepted" : "declined";
+      const { error } = await profileClient.from("play_requests")
+        .update({ status })
+        .eq("id", requestId);
+      if (error) throw error;
+      await refreshPlayRequests();
+      if (status === "accepted") {
+        roomInput.value = button.dataset.roomCode;
+        joinRoom();
+      } else {
+        setFriendMessage("Play request declined.");
+      }
+    } catch (error) {
+      setFriendMessage(`Could not update play request: ${error.message}`, true);
+      button.disabled = false;
     }
   }
 
@@ -123,6 +366,10 @@
 
   function fail(message) {
     setMessage(message);
+    if (pendingPlayRequestRecipient) {
+      setFriendMessage(`Could not open a play-request room: ${message}`, true);
+      pendingPlayRequestRecipient = null;
+    }
     clearTimeout(botTimer);
     if (peer) peer.destroy();
     peer = null;
@@ -146,10 +393,12 @@
     const botCount = Number($("#bot-count").value);
     if (humanCount + botCount < 2 || humanCount + botCount > 4) {
       setMessage("Choose 2–4 total seats. Add at least one friend or bot.");
+      pendingPlayRequestRecipient = null;
       return;
     }
     if (humanCount > 1 && typeof Peer === "undefined") {
       setMessage("PeerJS could not load. Check your internet connection and try again.");
+      pendingPlayRequestRecipient = null;
       return;
     }
 
@@ -176,6 +425,13 @@
       $("#active-room-code").textContent = id;
       showGame();
       showLobby("Waiting for friends to join…");
+      if (pendingPlayRequestRecipient) {
+        const recipient = pendingPlayRequestRecipient;
+        pendingPlayRequestRecipient = null;
+        sendPlayRequest(recipient, id).catch((error) => {
+          setFriendMessage(`Room opened, but the play request could not be saved: ${error.message}`, true);
+        });
+      }
     });
     hostPeer.on("connection", (conn) => {
       conn.on("data", (message) => {
@@ -663,6 +919,13 @@
 
   $("#create-room").addEventListener("click", startHosting);
   $("#save-profile").addEventListener("click", loadOrCreateProfile);
+  $("#search-friend").addEventListener("click", searchFriend);
+  $("#friend-search").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") searchFriend();
+  });
+  $("#friend-search-result").addEventListener("click", handleFriendAction);
+  $("#friend-list").addEventListener("click", handleFriendAction);
+  $("#play-requests").addEventListener("click", handlePlayRequestAction);
   $("#auto-draw").checked = autoDrawEnabled;
   $("#auto-draw").addEventListener("change", (event) => {
     autoDrawEnabled = event.target.checked;
@@ -673,6 +936,8 @@
   nameInput.addEventListener("input", () => {
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
+      clearInterval(friendsRefreshTimer);
+      $("#friends-panel").classList.add("hidden");
       localStorage.removeItem("chaos-club-profile");
       updateHighScore();
       setProfileMessage("Username changed. Load or create it to sync scores.");
