@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="game.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -27,8 +28,12 @@
           <p class="eyebrow">A tiny game for big drama</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
           <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. First to empty your hand wins.</p>
-          <label class="field-label" for="player-name">YOUR NAME</label>
-          <input id="player-name" class="text-input" maxlength="18" autocomplete="nickname" placeholder="Captain Snack">
+          <label class="field-label" for="player-name">USERNAME <span>(3–18 letters, numbers, or _)</span></label>
+          <div class="profile-row">
+            <input id="player-name" class="text-input" maxlength="18" autocomplete="username" placeholder="CaptainSnack">
+            <button id="save-profile" class="button button-secondary">Load / create</button>
+          </div>
+          <p id="profile-message" class="profile-message" aria-live="polite">Username-only profiles have no password. Anyone can view or change a profile.</p>
           <div class="game-setup">
             <label>
               <span class="field-label">PEOPLE IN ROOM</span>
@@ -79,10 +84,10 @@
         <div><span class="rule-number">03</span><p>Stop and reverse steal a turn. +2 and +4 make your friend draw extra; wild cards pick a color.</p></div>
       </section>
       <section class="score-panel">
-        <div><p class="eyebrow">YOUR LOCAL RECORD</p><h2>Hall of chaos</h2></div>
+        <div><p class="eyebrow">PLAYER RECORD</p><h2>Hall of chaos</h2></div>
         <div id="high-score" class="high-score">No wins yet. Time to make history.</div>
       </section>
-      <p class="fine-print">Room play uses a peer-to-peer connection. High scores are saved on this device only.</p>
+      <p class="fine-print">Connect a username to save its win count online. Room play uses a peer-to-peer connection.</p>
     </section>
 
     <section id="game-screen" class="game-screen hidden" aria-live="polite">

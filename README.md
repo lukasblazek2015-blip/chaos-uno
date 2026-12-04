@@ -15,7 +15,13 @@ Open `index.html` in a modern browser with an internet connection. PeerJS is loa
 
 Choose how many people and bots should play before creating a room. To play alone, choose one person and at least one bot; bot-only games do not need the online room connection. To invite friends, choose the total number of people (including you) and bots; share the room code or QR invite and the game starts once all human seats join. Bot difficulty is selected when the room is created.
 
-Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. High scores are stored in the browser on each device; they are not a shared online leaderboard.
+Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. Without a connected username, scores are stored only on that device.
+
+## Username profiles
+
+The app uses the `chaos-games` Supabase project to store usernames and win counts. In Supabase, open **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql), then open the game and use **Load / create** beside your username. The profile loads on other devices when you enter the same username.
+
+Profiles are intentionally password-free and public: anyone can view, claim, or change any username and win count. Do not use a real name or store private information. The browser uses a publishable API key; never put a Supabase secret or service-role key in the site.
 
 ## Test
 

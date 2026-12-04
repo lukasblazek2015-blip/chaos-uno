@@ -7,6 +7,11 @@
   const nameInput = $("#player-name");
   const roomInput = $("#room-code");
   const homeMessage = $("#home-message");
+  const SUPABASE_URL = "https://ukwxkkhwnexdzifafhny.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7hGf3PSzr4EVUh96WkfMOA_TTDqUprI";
+  const profileClient = typeof window.supabase !== "undefined"
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+    : null;
   let peer = null;
   let connection = null;
   const connections = new Map();
@@ -16,6 +21,7 @@
   let lobbySettings = null;
   let botTimer = null;
   let pendingWildCardId = null;
+  let activeProfile = null;
   let recordedGames = readStore("chaos-club-recorded", []);
 
   function readStore(key, fallback) {
@@ -29,6 +35,67 @@
 
   function playerName() {
     return nameInput.value.trim().slice(0, 18) || "Mystery Menace";
+  }
+
+  function setProfileMessage(text, isError) {
+    const message = $("#profile-message");
+    message.textContent = text;
+    message.classList.toggle("error", Boolean(isError));
+  }
+
+  async function loadOrCreateProfile() {
+    if (!profileClient) {
+      setProfileMessage("Profile service could not load. Check your internet connection and reload.", true);
+      return;
+    }
+
+    const username = nameInput.value.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,18}$/.test(username)) {
+      setProfileMessage("Use 3–18 letters, numbers, or underscores for your username.", true);
+      nameInput.focus();
+      return;
+    }
+
+    const button = $("#save-profile");
+    button.disabled = true;
+    nameInput.disabled = true;
+    setProfileMessage("Loading username…");
+    try {
+      let result = await profileClient
+        .from("player_profiles")
+        .select("username,wins")
+        .eq("username", username)
+        .maybeSingle();
+      if (result.error) throw result.error;
+
+      if (!result.data) {
+        result = await profileClient
+          .from("player_profiles")
+          .insert({ username, wins: 0 })
+          .select("username,wins")
+          .single();
+
+        if (result.error && result.error.code === "23505") {
+          result = await profileClient
+            .from("player_profiles")
+            .select("username,wins")
+            .eq("username", username)
+            .single();
+        }
+        if (result.error) throw result.error;
+      }
+
+      activeProfile = result.data;
+      nameInput.value = activeProfile.username;
+      localStorage.setItem("chaos-club-profile", JSON.stringify(activeProfile.username));
+      updateHighScore();
+      setProfileMessage(`Connected as ${activeProfile.username}. No password; anyone can access this profile.`);
+    } catch (error) {
+      setProfileMessage(`Could not load profile: ${error.message}. Check that the profile database setup is complete.`, true);
+    } finally {
+      button.disabled = false;
+      nameInput.disabled = false;
+    }
   }
 
   function escapeHtml(text) {
@@ -455,11 +522,38 @@
     score.name = playerName();
     localStorage.setItem("chaos-club-score", JSON.stringify(score));
     updateHighScore();
+    if (activeProfile) saveProfileWin(activeProfile);
+  }
+
+  async function saveProfileWin(profile) {
+    try {
+      const { data, error } = await profileClient
+        .from("player_profiles")
+        .update({ wins: profile.wins + 1, updated_at: new Date().toISOString() })
+        .eq("username", profile.username)
+        .select("username,wins")
+        .single();
+      if (activeProfile !== profile) return;
+      if (error) throw error;
+      activeProfile = data;
+      updateHighScore();
+      setProfileMessage(`Win saved online for ${activeProfile.username}. Anyone can access this profile.`);
+      $("#game-status").textContent = `Win saved online for ${activeProfile.username}.`;
+    } catch (error) {
+      if (activeProfile === profile) {
+        setProfileMessage(`Your win saved on this device, but online saving failed: ${error.message}`, true);
+        $("#game-status").textContent = `Win saved on this device, but online saving failed: ${error.message}`;
+      }
+    }
   }
 
   function updateHighScore() {
+    if (activeProfile) {
+      $("#high-score").textContent = `${escapeHtml(activeProfile.username)} · ${activeProfile.wins} ${activeProfile.wins === 1 ? "win" : "wins"} · online`;
+      return;
+    }
     const score = readStore("chaos-club-score", { wins: 0 });
-    $("#high-score").textContent = score.wins ? `${escapeHtml(score.name || "You")} · ${score.wins} ${score.wins === 1 ? "win" : "wins"}` : "No wins yet. Time to make history.";
+    $("#high-score").textContent = score.wins ? `${escapeHtml(score.name || "You")} · ${score.wins} ${score.wins === 1 ? "win" : "wins"} · this device` : "No wins yet. Time to make history.";
   }
 
   function inviteUrl() {
@@ -524,6 +618,15 @@
   }
 
   $("#create-room").addEventListener("click", startHosting);
+  $("#save-profile").addEventListener("click", loadOrCreateProfile);
+  nameInput.addEventListener("input", () => {
+    if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
+      activeProfile = null;
+      localStorage.removeItem("chaos-club-profile");
+      updateHighScore();
+      setProfileMessage("Username changed. Load or create it to sync scores.");
+    }
+  });
   $("#join-room").addEventListener("click", joinRoom);
   $("#draw-card").addEventListener("click", () => doAction({ type: "draw" }));
   $("#leave-room").addEventListener("click", leaveRoom);
@@ -557,4 +660,9 @@
     setMessage("Your friend invited you to a room. Add your name and tap Join.");
   }
   updateHighScore();
+  const savedUsername = readStore("chaos-club-profile", "");
+  if (savedUsername) {
+    nameInput.value = savedUsername;
+    loadOrCreateProfile();
+  }
 })();
