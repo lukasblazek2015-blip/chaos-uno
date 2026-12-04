@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createDeck, createGame, drawCard, isPlayable, playCard } = require("../game.js");
+const { chooseBotAction, createDeck, createGame, drawCard, isPlayable, playCard } = require("../game.js");
 
 function fixedGame(cards, currentPlayer = 0) {
   return {
@@ -36,6 +36,32 @@ test("starts a two-player game with seven cards each and a colored discard", () 
   assert.ok(["coral", "blue", "yellow", "green"].includes(game.discardPile[0].color));
   assert.ok(Number.isInteger(game.discardPile[0].face));
   assert.equal(game.drawPile.length, 93);
+});
+
+test("supports two to four players and rejects other table sizes", () => {
+  for (let count = 2; count <= 4; count += 1) {
+    const players = Array.from({ length: count }, (_, index) => ({ id: `p${index}`, name: `Player ${index}` }));
+    const game = createGame(players, () => 0.5);
+    assert.equal(game.players.length, count);
+    assert.ok(game.players.every((player) => player.hand.length === 7));
+  }
+  assert.throws(() => createGame([{ id: "solo", name: "Solo" }]), /two to four/);
+  assert.throws(() => createGame(Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }))), /two to four/);
+});
+
+test("supports the configured mix of human and bot seats", () => {
+  for (const [humanCount, botCount] of [[1, 1], [1, 3], [2, 2], [3, 1], [4, 0]]) {
+    const players = Array.from({ length: humanCount + botCount }, (_, index) => ({
+      id: `p${index}`,
+      name: `Player ${index}`,
+      isBot: index >= humanCount,
+      difficulty: index >= humanCount ? "hard" : undefined
+    }));
+    const game = createGame(players, () => 0.5);
+    assert.equal(game.players.filter((player) => !player.isBot).length, humanCount);
+    assert.equal(game.players.filter((player) => player.isBot).length, botCount);
+    assert.ok(game.players.filter((player) => player.isBot).every((player) => player.difficulty === "hard"));
+  }
 });
 
 test("matches cards by color, face, or wild card", () => {
@@ -94,6 +120,54 @@ test("draw-two and wild-four cards penalize the opponent and keep the turn", () 
   assert.equal(wildFour.players[1].hand.length, 4);
   assert.equal(wildFour.currentPlayer, 0);
   assert.equal(wildFour.currentColor, "yellow");
+});
+
+test("special cards correctly advance turns around a four-player table", () => {
+  const players = [
+    { id: "a", name: "A", hand: [{ id: "skip", color: "coral", face: "skip" }, { id: "extra", color: "blue", face: 1 }] },
+    { id: "b", name: "B", hand: [] },
+    { id: "c", name: "C", hand: [] },
+    { id: "d", name: "D", hand: [] }
+  ];
+  const game = {
+    players,
+    drawPile: [],
+    discardPile: [{ id: "top", color: "coral", face: 4 }],
+    currentColor: "coral",
+    currentPlayer: 0,
+    direction: 1,
+    status: "playing",
+    winnerId: null
+  };
+  playCard(game, "a", "skip");
+  assert.equal(game.currentPlayer, 2);
+});
+
+test("bots choose legal plays or draw at every difficulty", () => {
+  for (const difficulty of ["easy", "medium", "hard"]) {
+    const game = fixedGame([[{ id: `${difficulty}-wild`, color: "wild", face: "wild" }], []]);
+    game.players[0].hand.push({ id: `${difficulty}-number`, color: "coral", face: 2 });
+    const action = chooseBotAction(game, "a", difficulty, () => 0);
+    assert.equal(action.type, "play");
+    assert.ok(game.players[0].hand.some((card) => card.id === action.cardId));
+    if (action.cardId === `${difficulty}-wild`) assert.ok(["coral", "blue", "yellow", "green"].includes(action.color));
+  }
+
+  const game = fixedGame([[{ id: "unplayable", color: "blue", face: 2 }], []]);
+  assert.deepEqual(chooseBotAction(game, "a", "hard"), { type: "draw" });
+  assert.throws(() => chooseBotAction(game, "b", "easy"), /not this bot's turn/);
+});
+
+test("hard bots punish an opponent who is close to winning", () => {
+  const game = fixedGame([
+    [
+      { id: "number", color: "coral", face: 4 },
+      { id: "tax", color: "coral", face: "draw2" }
+    ],
+    [{ id: "last-card", color: "blue", face: 1 }]
+  ]);
+  const action = chooseBotAction(game, "a", "hard");
+  assert.equal(action.cardId, "tax");
 });
 
 test("draws one card and passes the turn", () => {

@@ -29,6 +29,34 @@
           <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. First to empty your hand wins.</p>
           <label class="field-label" for="player-name">YOUR NAME</label>
           <input id="player-name" class="text-input" maxlength="18" autocomplete="nickname" placeholder="Captain Snack">
+          <div class="game-setup">
+            <label>
+              <span class="field-label">PEOPLE IN ROOM</span>
+              <select id="human-count" class="text-input">
+                <option value="1" selected>Just me</option>
+                <option value="2">Me + 1 friend</option>
+                <option value="3">Me + 2 friends</option>
+                <option value="4">Me + 3 friends</option>
+              </select>
+            </label>
+            <label>
+              <span class="field-label">BOTS</span>
+              <select id="bot-count" class="text-input">
+                <option value="0">0 bots</option>
+                <option value="1">1 bot</option>
+                <option value="2">2 bots</option>
+                <option value="3" selected>3 bots</option>
+              </select>
+            </label>
+            <label class="difficulty-field">
+              <span class="field-label">BOT DIFFICULTY</span>
+              <select id="bot-difficulty" class="text-input">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+          </div>
           <div class="home-actions">
             <button id="create-room" class="button button-primary">Create a room <span>↗</span></button>
             <div class="join-row">
@@ -62,9 +90,14 @@
         <div><p class="eyebrow">THE TABLE</p><h1>Let the chaos begin.</h1></div>
         <button id="leave-room" class="button button-quiet">Leave room</button>
       </div>
-      <div class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="show-qr" class="copy-button">Show QR</button><button id="copy-room" class="copy-button">Copy invite link</button></div>
+      <div id="room-strip" class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="show-qr" class="copy-button">Show QR</button><button id="copy-room" class="copy-button">Copy invite link</button></div>
       <div id="game-status" class="game-status">Waiting for your friend…</div>
-      <div class="table">
+      <div id="lobby-panel" class="lobby-panel hidden">
+        <p>Waiting for <strong id="lobby-count">a friend</strong> to join</p>
+        <div id="lobby-roster" class="lobby-roster"></div>
+        <p class="lobby-hint">Share the room code or QR invite. The game starts when all seats are filled.</p>
+      </div>
+      <div id="table" class="table hidden">
         <div id="opponent-area" class="opponent-area"></div>
         <div class="table-center">
           <div class="deck-stack"><span>DRAW</span><button id="draw-card" class="deck-card" aria-label="Draw a card">?</button></div>

@@ -49,11 +49,19 @@
   }
 
   function createGame(players, random) {
-    if (!Array.isArray(players) || players.length !== 2) throw new Error("A game needs exactly two players.");
+    if (!Array.isArray(players) || players.length < 2 || players.length > 4) {
+      throw new Error("A game needs two to four players.");
+    }
     if (players.some((player) => !player.id || !player.name)) throw new Error("Every player needs an id and name.");
     const rng = random || Math.random;
     const deck = shuffle(createDeck(), rng);
-    const seated = players.map((player) => ({ id: player.id, name: player.name, hand: deck.splice(0, 7) }));
+    const seated = players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      isBot: Boolean(player.isBot),
+      difficulty: player.isBot ? player.difficulty || "medium" : null,
+      hand: deck.splice(0, 7)
+    }));
     let first = deck.shift();
     while (!Number.isInteger(first.face)) {
       deck.push(first);
@@ -92,6 +100,11 @@
     }
   }
 
+  function advanceTurn(state, count) {
+    const length = state.players.length;
+    state.currentPlayer = (state.currentPlayer + state.direction * count + length * 2) % length;
+  }
+
   function playCard(state, playerId, cardId, chosenColor) {
     if (state.status !== "playing") throw new Error("This game has ended.");
     const player = state.players[state.currentPlayer];
@@ -113,14 +126,18 @@
       return state;
     }
 
-    if (card.face === "skip" || card.face === "reverse") {
-      state.direction *= card.face === "reverse" ? -1 : 1;
+    if (card.face === "reverse") {
+      state.direction *= -1;
+      advanceTurn(state, 1);
+    } else if (card.face === "skip") {
+      advanceTurn(state, 2);
     } else if (card.face === "draw2" || card.face === "wild4") {
       const penalty = card.face === "draw2" ? 2 : 4;
-      const next = (state.currentPlayer + 1) % state.players.length;
+      const next = (state.currentPlayer + state.direction + state.players.length) % state.players.length;
       drawCards(state, state.players[next], penalty);
+      advanceTurn(state, 2);
     } else {
-      state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+      advanceTurn(state, 1);
     }
     return state;
   }
@@ -130,9 +147,71 @@
     const player = state.players[state.currentPlayer];
     if (player.id !== playerId) throw new Error("It is not your turn.");
     drawCards(state, player, 1);
-    state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+    advanceTurn(state, 1);
     return state;
   }
 
-  return { CARD_NAMES, COLORS, WILD_CARDS, createDeck, createGame, drawCard, isPlayable, playCard };
+  function chooseBotAction(state, playerId, difficulty, random) {
+    const player = state.players[state.currentPlayer];
+    if (state.status !== "playing" || !player || player.id !== playerId) {
+      throw new Error("It is not this bot's turn.");
+    }
+
+    const rng = random || Math.random;
+    const playable = player.hand.filter((card) => isPlayable(card, state));
+    if (playable.length === 0) return { type: "draw" };
+
+    const colorCounts = COLORS.reduce((counts, color) => {
+      counts[color] = player.hand.filter((card) => card.color === color).length;
+      return counts;
+    }, {});
+    const mostCommonColor = () => COLORS.reduce((best, color) =>
+      colorCounts[color] > colorCounts[best] ? color : best, COLORS[0]);
+    const chooseColor = () => {
+      const counts = COLORS.map((color) => colorCounts[color]);
+      const max = Math.max(...counts);
+      const choices = COLORS.filter((color) => colorCounts[color] === max);
+      return choices[Math.floor(rng() * choices.length)];
+    };
+
+    let card;
+    if (difficulty === "easy") {
+      card = playable[Math.floor(rng() * playable.length)];
+    } else if (difficulty === "hard") {
+      const nextIndex = (state.currentPlayer + state.direction + state.players.length) % state.players.length;
+      const nextPlayer = state.players[nextIndex];
+      const urgent = nextPlayer.hand.length <= 2;
+      const colored = playable.filter((candidate) => candidate.color !== "wild");
+      const pool = colored.length ? colored : playable;
+      card = pool.reduce((best, candidate) => {
+        const score = (candidate.face === "draw2" || candidate.face === "wild4" ? (urgent ? 100 : 12) : 0) +
+          (candidate.face === "skip" || candidate.face === "reverse" ? (urgent ? 80 : 8) : 0) +
+          (candidate.color !== "wild" ? colorCounts[candidate.color] : 0);
+        const bestScore = (best.face === "draw2" || best.face === "wild4" ? (urgent ? 100 : 12) : 0) +
+          (best.face === "skip" || best.face === "reverse" ? (urgent ? 80 : 8) : 0) +
+          (best.color !== "wild" ? colorCounts[best.color] : 0);
+        return score > bestScore ? candidate : best;
+      }, pool[0]);
+    } else {
+      card = playable.reduce((best, candidate) => {
+        const score = (candidate.face === "draw2" || candidate.face === "wild4" ? 8 : 0) +
+          (candidate.face === "skip" || candidate.face === "reverse" ? 5 : 0) +
+          (candidate.color !== "wild" ? colorCounts[candidate.color] : 0);
+        const bestScore = (best.face === "draw2" || best.face === "wild4" ? 8 : 0) +
+          (best.face === "skip" || best.face === "reverse" ? 5 : 0) +
+          (best.color !== "wild" ? colorCounts[best.color] : 0);
+        return score > bestScore ? candidate : best;
+      }, playable[0]);
+    }
+
+    return {
+      type: "play",
+      cardId: card.id,
+      color: card.face === "wild" || card.face === "wild4"
+        ? (difficulty === "easy" ? chooseColor() : mostCommonColor())
+        : undefined
+    };
+  }
+
+  return { CARD_NAMES, COLORS, WILD_CARDS, chooseBotAction, createDeck, createGame, drawCard, isPlayable, playCard };
 });

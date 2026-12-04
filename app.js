@@ -9,9 +9,12 @@
   const homeMessage = $("#home-message");
   let peer = null;
   let connection = null;
+  const connections = new Map();
   let game = null;
   let localPlayerId = null;
   let isHost = false;
+  let lobbySettings = null;
+  let botTimer = null;
   let pendingWildCardId = null;
   let recordedGames = readStore("chaos-club-recorded", []);
 
@@ -50,9 +53,11 @@
 
   function fail(message) {
     setMessage(message);
+    clearTimeout(botTimer);
     if (peer) peer.destroy();
     peer = null;
     connection = null;
+    connections.clear();
     game = null;
     showHome();
   }
@@ -67,44 +72,137 @@
   }
 
   function startHosting() {
-    if (typeof Peer === "undefined") {
+    const humanCount = Number($("#human-count").value);
+    const botCount = Number($("#bot-count").value);
+    if (humanCount + botCount < 2 || humanCount + botCount > 4) {
+      setMessage("Choose 2–4 total seats. Add at least one friend or bot.");
+      return;
+    }
+    if (humanCount > 1 && typeof Peer === "undefined") {
       setMessage("PeerJS could not load. Check your internet connection and try again.");
       return;
     }
+
     isHost = true;
     localPlayerId = "host";
+    lobbySettings = {
+      humanCount,
+      botCount,
+      difficulty: $("#bot-difficulty").value
+    };
+    connections.clear();
     setMessage("Creating your room…");
+    if (lobbySettings.humanCount === 1) {
+      $("#room-strip").classList.add("hidden");
+      $("#active-room-code").textContent = "BOT MATCH";
+      showGame();
+      startHostedGame();
+      return;
+    }
+
+    $("#room-strip").classList.remove("hidden");
     const hostPeer = initPeer();
     hostPeer.on("open", (id) => {
       $("#active-room-code").textContent = id;
-      $("#game-status").textContent = "Waiting for your friend to join…";
       showGame();
+      showLobby("Waiting for friends to join…");
     });
     hostPeer.on("connection", (conn) => {
-      if (connection) {
-        conn.close();
-        return;
-      }
-      connection = conn;
       conn.on("data", (message) => {
-        if (message.type === "hello" && !game) {
-          game = ChaosGame.createGame([
-            { id: "host", name: playerName() },
-            { id: "guest", name: String(message.name || "Friend").slice(0, 18) }
-          ]);
-          render();
-          sendState();
-        } else if (message.type === "action" && game) {
-          applyAction("guest", message.action);
+        if (message.type === "hello" && !conn.playerId) {
+          if (game || connections.size >= lobbySettings.humanCount - 1) {
+            conn.send({ type: "error", message: "This room is full or the game has already started." });
+            conn.close();
+            return;
+          }
+          let seat = 1;
+          while (connections.has(`guest-${seat}`)) seat += 1;
+          conn.playerId = `guest-${seat}`;
+          conn.playerName = String(message.name || "Friend").slice(0, 18);
+          connections.set(conn.playerId, conn);
+          showLobby("Friends are joining…");
+          sendLobby();
+          if (connections.size === lobbySettings.humanCount - 1) startHostedGame();
+        } else if (message.type === "action" && game && conn.playerId) {
+          applyAction(conn.playerId, message.action);
         }
       });
       conn.on("close", () => {
-        connection = null;
+        if (conn.playerId) connections.delete(conn.playerId);
+        if (!game) {
+          showLobby("A friend left. Waiting for them to rejoin…");
+          sendLobby();
+        }
         if (game && game.status === "playing") {
-          $("#game-status").textContent = "Your friend disconnected. Leave the room to start again.";
+          $("#game-status").textContent = `${conn.playerName || "A player"} disconnected. Leave the room to start over.`;
         }
       });
     });
+  }
+
+  function showLobby(message) {
+    showGame();
+    $("#lobby-panel").classList.remove("hidden");
+    $("#table").classList.add("hidden");
+    $("#game-status").className = "game-status waiting-turn";
+    $("#game-status").textContent = message;
+    updateLobbyRoster();
+  }
+
+  function updateLobbyRoster() {
+    if (!lobbySettings) return;
+    const humans = [{ name: playerName(), ready: true }];
+    Array.from(connections.values())
+      .sort((a, b) => a.playerId.localeCompare(b.playerId))
+      .forEach((conn) => humans.push({ name: conn.playerName || "Friend", ready: true }));
+    const seats = humans.concat(
+      Array.from({ length: lobbySettings.botCount }, (_, index) => ({
+        name: `Bot ${index + 1} · ${lobbySettings.difficulty}`,
+        ready: true
+      }))
+    );
+    const waiting = lobbySettings.humanCount - humans.length;
+    for (let index = 0; index < waiting; index += 1) seats.push({ name: "Waiting for friend…", ready: false });
+    $("#lobby-count").textContent = `${waiting} more ${waiting === 1 ? "person" : "people"}`;
+    $("#lobby-roster").innerHTML = seats.map((seat) =>
+      `<span class="lobby-seat ${seat.ready ? "ready" : ""}">${escapeHtml(seat.name)}</span>`
+    ).join("");
+  }
+
+  function sendLobby() {
+    connections.forEach((conn) => {
+      if (conn.open) conn.send({
+        type: "lobby",
+        waiting: lobbySettings.humanCount - connections.size - 1,
+        humans: [playerName(), ...Array.from(connections.values())
+          .sort((a, b) => a.playerId.localeCompare(b.playerId))
+          .map((playerConnection) => playerConnection.playerName)],
+        botCount: lobbySettings.botCount,
+        difficulty: lobbySettings.difficulty
+      });
+    });
+  }
+
+  function startHostedGame() {
+    if (game || !lobbySettings || connections.size !== lobbySettings.humanCount - 1) return;
+    const players = [{ id: "host", name: playerName() }];
+    Array.from(connections.values())
+      .sort((a, b) => a.playerId.localeCompare(b.playerId))
+      .forEach((conn) => players.push({ id: conn.playerId, name: conn.playerName }));
+    for (let index = 0; index < lobbySettings.botCount; index += 1) {
+      players.push({
+        id: `bot-${index + 1}`,
+        name: ["Snack Goblin", "Card Shark", "Professor Nope"][index],
+        isBot: true,
+        difficulty: lobbySettings.difficulty
+      });
+    }
+
+    game = ChaosGame.createGame(players);
+    $("#lobby-panel").classList.add("hidden");
+    $("#table").classList.remove("hidden");
+    render();
+    sendState();
   }
 
   function joinRoom() {
@@ -118,26 +216,55 @@
       return;
     }
     isHost = false;
-    localPlayerId = "guest";
+    localPlayerId = null;
     setMessage("Joining your friend's room…");
     const guestPeer = initPeer();
     guestPeer.on("open", () => {
       connection = guestPeer.connect(roomId, { reliable: true });
       connection.on("open", () => {
         $("#active-room-code").textContent = roomId;
-        $("#game-status").textContent = "Connected! Waiting for the host…";
         showGame();
+        showLobby("Connected! Waiting for the host to start…");
         connection.send({ type: "hello", name: playerName() });
       });
       connection.on("data", (message) => {
+        if (message.type === "error") {
+          fail(message.message);
+          return;
+        }
+        if (message.type === "lobby") {
+          const humans = Array.isArray(message.humans) ? message.humans : ["Room host"];
+          const botCount = Number.isInteger(message.botCount) ? message.botCount : 0;
+          const waiting = Number.isInteger(message.waiting) ? message.waiting : 0;
+          const seats = humans.map((name) => ({ name, ready: true }));
+          for (let index = 0; index < botCount; index += 1) {
+            seats.push({ name: `Bot ${index + 1} · ${message.difficulty || "medium"}`, ready: true });
+          }
+          for (let index = 0; index < waiting; index += 1) {
+            seats.push({ name: "Waiting for friend…", ready: false });
+          }
+          $("#lobby-count").textContent = `${waiting} more ${waiting === 1 ? "person" : "people"}`;
+          $("#lobby-roster").innerHTML = seats.map((seat) =>
+            `<span class="lobby-seat ${seat.ready ? "ready" : ""}">${escapeHtml(seat.name)}</span>`
+          ).join("");
+          $("#game-status").textContent = waiting > 0
+            ? `Connected! Waiting for ${waiting} more ${waiting === 1 ? "person" : "people"}…`
+            : "Starting the game…";
+          return;
+        }
         if (message.type === "state") {
+          localPlayerId = message.playerId;
           game = message.state;
+          $("#lobby-panel").classList.add("hidden");
+          $("#table").classList.remove("hidden");
           render();
           recordWin(game);
         }
       });
       connection.on("close", () => {
-        fail("The host disconnected. Create or join another room.");
+        if (game && game.status === "playing") {
+          $("#game-status").textContent = "The host disconnected. Leave the room to start again.";
+        } else fail("The host disconnected. Create or join another room.");
       });
     });
   }
@@ -148,6 +275,8 @@
       players: game.players.map((player) => ({
         id: player.id,
         name: player.name,
+        isBot: player.isBot,
+        difficulty: player.difficulty,
         hand: player.id === forPlayerId ? player.hand : undefined
       })),
       cardCounts: game.players.map((player) => player.hand.length),
@@ -161,8 +290,18 @@
   }
 
   function sendState() {
-    if (!isHost || !connection || !game) return;
-    connection.send({ type: "state", state: publicState("guest") });
+    if (!isHost || !game) return;
+    connections.forEach((conn, playerId) => {
+      if (conn.open) conn.send({ type: "state", playerId, state: publicState(playerId) });
+    });
+  }
+
+  function runBotTurn() {
+    if (!isHost || !game || game.status !== "playing") return;
+    const player = game.players[game.currentPlayer];
+    if (!player.isBot) return;
+    const action = ChaosGame.chooseBotAction(game, player.id, player.difficulty);
+    applyAction(player.id, action);
   }
 
   function applyAction(playerId, action) {
@@ -251,10 +390,10 @@
     showGame();
     const players = game.players;
     const me = players.find((player) => player.id === localPlayerId);
-    const opponent = players.find((player) => player.id !== localPlayerId);
+    if (!me) return;
+    const opponents = players.filter((player) => player.id !== localPlayerId);
     const currentId = isHost ? players[game.currentPlayer].id : game.currentPlayer;
     const isMyTurn = game.status === "playing" && currentId === localPlayerId;
-    const opponentCount = isHost ? opponent.hand.length : game.cardCounts[players.indexOf(opponent)];
     const myHand = me.hand || [];
     const topCard = game.discardPile ? game.discardPile[game.discardPile.length - 1] : game.topCard;
     const currentColor = game.currentColor;
@@ -262,13 +401,21 @@
     let flight = null;
     if (previousDiscard && previousDiscard.dataset.cardId !== topCard.id) {
       const source = Array.from(document.querySelectorAll("[data-card-id]"))
-        .find((element) => element.dataset.cardId === topCard.id) || $("#opponent-area .mini-back:last-child");
+        .find((element) => element.dataset.cardId === topCard.id) ||
+        Array.from(document.querySelectorAll(".opponent-seat"))
+          .find((seat) => seat.dataset.playerId === currentId)?.querySelector(".mini-back:last-child");
       if (source) flight = { card: source.cloneNode(true), rect: source.getBoundingClientRect() };
     }
 
-    $("#opponent-area").classList.toggle("turn-active", currentId === opponent.id && game.status === "playing");
+    const opponentArea = $("#opponent-area");
+    opponentArea.classList.toggle("turn-active", opponents.some((opponent) => opponent.id === currentId) && game.status === "playing");
     $("#player-area").classList.toggle("turn-active", isMyTurn);
-    $("#opponent-area").innerHTML = `<div class="opponent-meta ${currentId === opponent.id ? "active" : ""}">${escapeHtml(opponent.name)} · ${opponentCount} cards ${currentId === opponent.id ? "· OPPONENT'S TURN" : ""}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 12) }, () => '<span class="mini-back"></span>').join("")}</div>`;
+    opponentArea.innerHTML = opponents.map((opponent) => {
+      const opponentCount = isHost ? opponent.hand.length : game.cardCounts[players.indexOf(opponent)];
+      const isActive = currentId === opponent.id && game.status === "playing";
+      const kind = opponent.isBot ? `BOT · ${opponent.difficulty}` : "PLAYER";
+      return `<div class="opponent-seat ${isActive ? "turn-active" : ""}" data-player-id="${escapeHtml(opponent.id)}"><div class="opponent-meta">${escapeHtml(opponent.name)} · ${opponentCount} cards${isActive ? " · THEIR TURN" : ""}<br>${kind}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 7) }, () => '<span class="mini-back"></span>').join("")}</div></div>`;
+    }).join("");
     $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards ${isMyTurn ? "· YOUR TURN" : ""}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
     $("#discard-pile").innerHTML = cardMarkup(topCard, false, true);
     $("#current-color").innerHTML = `<span class="${currentColor}"></span>`;
@@ -278,7 +425,7 @@
     let status;
     if (game.status === "finished") {
       const winner = players.find((player) => player.id === game.winnerId);
-      status = winner.id === localPlayerId ? "You win! Your friend is legally required to be dramatic about it." : `${winner.name} wins. Demand a rematch immediately.`;
+      status = winner.id === localPlayerId ? "You win! Your rivals are legally required to be dramatic about it." : `${winner.name} wins. Demand a rematch immediately.`;
       if (isHost) sendState();
       $("#game-status").className = "game-status game-over";
     } else if (!game.id) {
@@ -288,10 +435,15 @@
       status = "YOUR TURN — Play a matching card or draw one";
       $("#game-status").className = "game-status your-turn";
     } else {
-      status = `OPPONENT'S TURN — ${opponent.name} is choosing a card`;
+      const activePlayer = players.find((player) => player.id === currentId);
+      status = `${activePlayer.isBot ? "BOT'S" : "OPPONENT'S"} TURN — ${activePlayer.name} is choosing a card`;
       $("#game-status").className = "game-status waiting-turn";
     }
     $("#game-status").textContent = status;
+    clearTimeout(botTimer);
+    if (isHost && game.status === "playing" && players[game.currentPlayer].isBot) {
+      botTimer = setTimeout(runBotTurn, 750);
+    }
   }
 
   function recordWin(state) {
@@ -338,6 +490,7 @@
   }
 
   async function copyInvite() {
+    const code = $("#active-room-code").textContent;
     const url = inviteUrl();
     try {
       await navigator.clipboard.writeText(url);
@@ -353,12 +506,18 @@
   }
 
   function leaveRoom() {
+    clearTimeout(botTimer);
     if (peer) peer.destroy();
     peer = null;
     connection = null;
+    connections.clear();
     game = null;
     localPlayerId = null;
     isHost = false;
+    lobbySettings = null;
+    $("#lobby-panel").classList.add("hidden");
+    $("#table").classList.add("hidden");
+    $("#room-strip").classList.remove("hidden");
     $("#copy-room").textContent = "Copy invite link";
     setMessage("");
     showHome();
