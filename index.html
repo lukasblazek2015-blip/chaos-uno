@@ -33,7 +33,18 @@
             <input id="player-name" class="text-input" maxlength="18" autocomplete="username" placeholder="CaptainSnack">
             <button id="save-profile" class="button button-secondary">Load / create</button>
           </div>
-          <p id="profile-message" class="profile-message" aria-live="polite">Username-only profiles have no password. Anyone can view or change a profile.</p>
+          <label class="field-label" for="profile-password">PROFILE PASSWORD <span>(optional)</span></label>
+          <input id="profile-password" class="text-input profile-password-input" type="password" maxlength="72" autocomplete="current-password" placeholder="Leave blank for a public profile">
+          <p id="profile-message" class="profile-message" aria-live="polite">Passwords are optional. The Hall stays public; username-only profiles can be accessed by anyone.</p>
+          <div id="profile-password-tools" class="profile-password-tools hidden">
+            <label class="field-label" for="new-profile-password">SET OR CHANGE PASSWORD</label>
+            <div class="profile-row">
+              <input id="new-profile-password" class="text-input" type="password" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters">
+              <button id="set-profile-password" class="button button-secondary" type="button">Set password</button>
+              <button id="remove-profile-password" class="button button-quiet hidden" type="button">Remove</button>
+            </div>
+            <p class="settings-hint">No email or password recovery. A password protects score updates, but profiles remain public and friend actions are not password-protected. The first person to password-protect an open username can claim it.</p>
+          </div>
           <section id="friends-panel" class="friends-panel" aria-labelledby="friends-title">
             <h2 id="friends-title">Friends</h2>
             <p class="friends-note">Browse every registered account or type to filter by username. Load or create your username above to add friends and invite them to play. Usernames are not verified.</p>

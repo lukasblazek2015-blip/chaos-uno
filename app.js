@@ -22,6 +22,8 @@
   let botTimer = null;
   let pendingWildCardId = null;
   let activeProfile = null;
+  let activeProfilePassword = "";
+  let activeProfilePasswordProtected = false;
   let autoDrawEnabled = readStore("chaos-club-auto-draw", false) === true;
   let autoDrawTimer = null;
   let autoDrawPending = false;
@@ -53,6 +55,15 @@
     message.classList.toggle("error", Boolean(isError));
   }
 
+  function isMissingPasswordRpc(error) {
+    return error.code === "PGRST202" || error.code === "42883";
+  }
+
+  function renderProfilePasswordTools() {
+    $("#profile-password-tools").classList.toggle("hidden", !activeProfile);
+    $("#remove-profile-password").classList.toggle("hidden", !activeProfilePasswordProtected);
+  }
+
   async function loadOrCreateProfile() {
     if (!profileClient) {
       setProfileMessage("Profile service could not load. Check your internet connection and reload.", true);
@@ -67,10 +78,26 @@
     }
 
     const button = $("#save-profile");
+    const enteredPassword = $("#profile-password").value;
+    if (enteredPassword && enteredPassword.length < 8) {
+      setProfileMessage("Passwords must have at least 8 characters.", true);
+      return;
+    }
     button.disabled = true;
     nameInput.disabled = true;
     setProfileMessage("Loading username…");
     try {
+      let createdProfile = false;
+      let passwordFeatureAvailable = true;
+      const passwordStatus = await profileClient.rpc("player_password_enabled", { p_username: username });
+      if (passwordStatus.error) {
+        if (!isMissingPasswordRpc(passwordStatus.error)) throw passwordStatus.error;
+        passwordFeatureAvailable = false;
+        if (enteredPassword) {
+          throw new Error("Password support needs the updated Supabase schema. Run supabase/schema.sql first.");
+        }
+      }
+
       let result = await profileClient
         .from("player_profiles")
         .select("username,wins")
@@ -91,15 +118,48 @@
             .select("username,wins")
             .eq("username", username)
             .single();
+        } else if (!result.error) {
+          createdProfile = true;
         }
         if (result.error) throw result.error;
       }
 
+      let passwordProtected = false;
+      if (passwordFeatureAvailable) {
+        const currentPasswordStatus = await profileClient.rpc("player_password_enabled", { p_username: username });
+        if (currentPasswordStatus.error) throw currentPasswordStatus.error;
+        passwordProtected = currentPasswordStatus.data === true;
+      }
+
+      if (passwordProtected) {
+        if (!enteredPassword) throw new Error("This profile has a password. Enter it above to sign in.");
+        const verification = await profileClient.rpc("verify_player_password", {
+          p_username: username,
+          p_password: enteredPassword
+        });
+        if (verification.error) throw verification.error;
+        if (verification.data !== true) throw new Error("Password is incorrect or temporarily locked. Try again later.");
+      } else if (createdProfile && enteredPassword) {
+        const passwordResult = await profileClient.rpc("set_player_password", {
+          p_username: username,
+          p_current_password: null,
+          p_new_password: enteredPassword
+        });
+        if (passwordResult.error) throw passwordResult.error;
+        passwordProtected = true;
+      }
+
       activeProfile = result.data;
+      activeProfilePassword = passwordProtected ? enteredPassword : "";
+      activeProfilePasswordProtected = passwordProtected;
       nameInput.value = activeProfile.username;
+      $("#profile-password").value = "";
       localStorage.setItem("chaos-club-profile", JSON.stringify(activeProfile.username));
       updateHighScore();
-      setProfileMessage(`Connected as ${activeProfile.username}. No password; anyone can access this profile.`);
+      renderProfilePasswordTools();
+      setProfileMessage(passwordProtected
+        ? `Signed in as ${activeProfile.username}. Your profile password protects score updates.`
+        : `Connected as ${activeProfile.username}. This username has no password; use the password form below to add one.`);
       await refreshFriends();
       await refreshFriendDirectory();
       await refreshPlayRequests();
@@ -108,10 +168,65 @@
         refreshPlayRequests();
       }, 10000);
     } catch (error) {
-      setProfileMessage(`Could not load profile: ${error.message}. Check that the profile database setup is complete.`, true);
+      $("#profile-password").value = "";
+      setProfileMessage(`Could not load profile: ${error.message}`, true);
     } finally {
       button.disabled = false;
       nameInput.disabled = false;
+    }
+  }
+
+  async function setProfilePassword() {
+    if (!activeProfile || !profileClient) return;
+    const newPassword = $("#new-profile-password").value;
+    if (newPassword.length < 8) {
+      setProfileMessage("Choose a password with at least 8 characters.", true);
+      return;
+    }
+
+    const button = $("#set-profile-password");
+    button.disabled = true;
+    try {
+      const { error } = await profileClient.rpc("set_player_password", {
+        p_username: activeProfile.username,
+        p_current_password: activeProfilePassword || null,
+        p_new_password: newPassword
+      });
+      if (error) throw error;
+      activeProfilePassword = newPassword;
+      activeProfilePasswordProtected = true;
+      $("#new-profile-password").value = "";
+      renderProfilePasswordTools();
+      setProfileMessage(`Password set for ${activeProfile.username}. Keep it safe; there is no recovery email.`);
+    } catch (error) {
+      const message = isMissingPasswordRpc(error)
+        ? "Password support needs the updated Supabase schema. Run supabase/schema.sql, then reload."
+        : `Could not set password: ${error.message}`;
+      setProfileMessage(message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function removeProfilePassword() {
+    if (!activeProfile || !activeProfilePasswordProtected || !profileClient) return;
+    const button = $("#remove-profile-password");
+    button.disabled = true;
+    try {
+      const { error } = await profileClient.rpc("set_player_password", {
+        p_username: activeProfile.username,
+        p_current_password: activeProfilePassword,
+        p_new_password: null
+      });
+      if (error) throw error;
+      activeProfilePassword = "";
+      activeProfilePasswordProtected = false;
+      renderProfilePasswordTools();
+      setProfileMessage(`Password removed for ${activeProfile.username}. Anyone can access this profile.`);
+    } catch (error) {
+      setProfileMessage(`Could not remove password: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -997,34 +1112,24 @@
   }
 
   async function saveProfilePlacement(profile, place) {
-    const columns = ["wins", "second_places", "third_places", "fourth_places"];
-    const column = columns[place - 1];
-    if (!column) return;
     try {
-      const current = await profileClient
-        .from("player_profiles")
-        .select("username,wins,second_places,third_places,fourth_places")
-        .eq("username", profile.username)
-        .single();
-      if (current.error) throw current.error;
-      const result = await profileClient
-        .from("player_profiles")
-        .update({
-          [column]: (Number(current.data[column]) || 0) + 1,
-          updated_at: new Date().toISOString()
-        })
-        .eq("username", profile.username)
-        .select("username,wins,second_places,third_places,fourth_places")
-        .single();
-      if (result.error) throw result.error;
+      const { data, error } = await profileClient.rpc("record_player_placement", {
+        p_username: profile.username,
+        p_place: place,
+        p_password: activeProfilePassword || null
+      });
+      if (error) throw error;
       if (activeProfile !== profile) return;
-      activeProfile = result.data;
+      activeProfile = data;
       updateHighScore();
       setProfileMessage(`${ordinalPlace(place)} place saved online for ${activeProfile.username}. Anyone can access this profile.`);
       await refreshHall();
     } catch (error) {
       if (activeProfile === profile) {
-        setProfileMessage(`Your ${ordinalPlace(place)}-place result is saved on this device, but online saving failed: ${error.message}`, true);
+        const message = isMissingPasswordRpc(error)
+          ? "Online placement saving needs the updated Supabase schema. Run supabase/schema.sql, then reload."
+          : `Your ${ordinalPlace(place)}-place result is saved on this device, but online saving failed: ${error.message}`;
+        setProfileMessage(message, true);
       }
     }
   }
@@ -1154,6 +1259,8 @@
 
   $("#create-room").addEventListener("click", startHosting);
   $("#save-profile").addEventListener("click", loadOrCreateProfile);
+  $("#set-profile-password").addEventListener("click", setProfilePassword);
+  $("#remove-profile-password").addEventListener("click", removeProfilePassword);
   $("#search-friend").addEventListener("click", refreshFriendDirectory);
   $("#friend-search").addEventListener("input", searchFriend);
   $("#friend-search").addEventListener("keydown", (event) => {
@@ -1174,6 +1281,9 @@
   nameInput.addEventListener("input", () => {
     if (activeProfile && nameInput.value.trim().toLowerCase() !== activeProfile.username) {
       activeProfile = null;
+      activeProfilePassword = "";
+      activeProfilePasswordProtected = false;
+      renderProfilePasswordTools();
       friendDirectoryUsernames = new Set();
       selectedFriendInvites.clear();
       savedFriendProfiles = [];

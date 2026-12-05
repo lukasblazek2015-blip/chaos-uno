@@ -41,6 +41,9 @@ h1 { margin: 12px 0; font-size: clamp(48px, 7vw, 78px); line-height: .96; letter
 .profile-row .button { flex-shrink: 0; font-size: 12px; }
 .profile-message { min-height: 20px; margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .profile-message.error { color: var(--coral); }
+.profile-password-input { max-width: 430px; margin-bottom: 10px; }
+.profile-password-tools { max-width: 560px; margin-top: 12px; }
+.profile-password-tools .settings-hint { margin-top: 6px; }
 .friends-panel { max-width: 430px; margin-top: 21px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #201f38; }
 .friends-panel h2 { margin: 0; font-size: 20px; }
 .friends-note { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
