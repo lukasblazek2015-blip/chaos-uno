@@ -143,7 +143,7 @@
     } else {
       $("#friend-list").innerHTML = savedFriendProfiles.map((profile) => {
         const selected = selectedFriendInvites.has(profile.username);
-        const inviteButton = `<button class="button ${selected ? "button-primary" : "button-secondary"}" data-friend-action="toggle-invite" data-username="${escapeHtml(profile.username)}">${selected ? "Selected" : "Select invite"}</button>`;
+        const inviteButton = `<button class="button ${selected ? "button-primary" : "button-secondary"}" type="button" aria-pressed="${selected}" data-friend-action="toggle-invite" data-username="${escapeHtml(profile.username)}">${selected ? "Selected ✓" : "Select invite"}</button>`;
         return profileMarkup(profile,
           `${inviteButton}
            <button class="button button-quiet" data-friend-action="remove" data-username="${escapeHtml(profile.username)}">Remove</button>`
@@ -154,10 +154,13 @@
     const count = selectedFriendInvites.size;
     const botCount = Number($("#friend-game-bots").value);
     const hasRoom = count > 0 && 1 + count + botCount <= 4;
+    const selectedNames = savedFriendProfiles
+      .filter((profile) => selectedFriendInvites.has(profile.username))
+      .map((profile) => profile.username);
     $("#invite-selection-summary").textContent = !count
-      ? "Select one or more friends to invite."
+      ? "No friends selected. Tap “Select invite” beside a friend above to add them."
       : hasRoom
-        ? `${count} friend${count === 1 ? "" : "s"} selected with ${botCount} bot${botCount === 1 ? "" : "s"}.`
+        ? `Inviting ${selectedNames.join(", ")} with ${botCount} bot${botCount === 1 ? "" : "s"}.`
         : "Too many players selected. Reduce friends or bots to fit 4 seats.";
     $("#create-friend-game").disabled = !hasRoom;
   }
@@ -394,7 +397,13 @@
     pendingPlayRequestRecipients = invitees;
     $("#create-friend-game").disabled = true;
     setFriendMessage(`Opening one room for you, ${invitees.length} friend${invitees.length === 1 ? "" : "s"}${botCount ? `, and ${botCount} bot${botCount === 1 ? "" : "s"}` : ""}…`);
-    startHosting();
+    try {
+      startHosting();
+    } catch (error) {
+      pendingPlayRequestRecipients = [];
+      setFriendMessage(`Could not create the room: ${error.message}`, true);
+      renderSavedFriends();
+    }
   }
 
   async function handleFriendAction(event) {
@@ -486,13 +495,17 @@
     const humanCount = Number($("#human-count").value);
     const botCount = Number($("#bot-count").value);
     if (humanCount + botCount < 2 || humanCount + botCount > 4) {
-      setMessage("Choose 2–4 total seats. Add at least one friend or bot.");
+      const message = "Choose 2–4 total seats. Add at least one friend or bot.";
+      setMessage(message);
+      if (pendingPlayRequestRecipients.length) setFriendMessage(message, true);
       pendingPlayRequestRecipients = [];
       renderSavedFriends();
       return;
     }
     if (humanCount > 1 && typeof Peer === "undefined") {
-      setMessage("PeerJS could not load. Check your internet connection and try again.");
+      const message = "PeerJS could not load. Check your internet connection and try again.";
+      setMessage(message);
+      if (pendingPlayRequestRecipients.length) setFriendMessage(message, true);
       pendingPlayRequestRecipients = [];
       renderSavedFriends();
       return;
