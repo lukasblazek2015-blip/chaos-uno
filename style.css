@@ -24,9 +24,30 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
 .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.topbar-actions { display: flex; align-items: center; gap: 9px; }
+.profile-status { max-width: 220px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.profile-status.error { color: var(--coral); }
+#manage-profile { min-height: 36px; padding: 0 11px; font-size: 11px; }
 .brand { display: flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--coral); color: #201f38; font-size: 20px; }
 .badge, .eyebrow, .field-label, .room-strip, .deck-stack > span, .opponent-meta, footer, .fine-print { font-family: "DM Mono", monospace; letter-spacing: .08em; }
+.login-screen { display: grid; min-height: calc(100vh - 166px); place-items: center; padding: 36px 0; }
+.login-panel { width: min(560px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, #24233e, #1d1c32); box-shadow: 0 22px 65px #08071866; }
+.login-panel > .eyebrow { margin: 0; }
+.login-panel h1 { margin: 12px 0; font-size: clamp(42px, 7vw, 58px); }
+.login-panel h1 span { color: var(--yellow); }
+.login-panel .intro { margin: 12px 0 23px; }
+.login-panel form { max-width: 470px; }
+.login-panel .field-label { margin-top: 13px; }
+.login-panel .profile-row { max-width: none; }
+.login-panel .profile-row .button { min-width: 100px; justify-content: center; }
+.login-panel .login-password-label { margin-top: 17px; }
+.login-panel .profile-password-input { max-width: none; }
+.login-panel .profile-message { min-height: 34px; margin-top: 8px; }
+.login-panel .profile-password-tools { max-width: none; margin-top: 12px; }
+.login-panel .profile-password-tools .settings-hint { margin-left: 0; line-height: 1.5; }
+.login-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.login-note { margin: 15px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .games-screen { min-height: calc(100vh - 166px); padding: 48px 0 42px; }
 .games-hero { max-width: 700px; }
 .games-hero .eyebrow { margin: 0; }
@@ -248,6 +269,13 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
   .page { width: min(100% - 28px, 540px); }
   .topbar { height: 66px; }
   .badge { font-size: 8px; }
+  .topbar-actions { gap: 6px; }
+  .profile-status { display: none; }
+  .login-screen { min-height: calc(100vh - 136px); padding: 25px 0; }
+  .login-panel { padding: 22px 18px; }
+  .login-panel h1 { font-size: clamp(39px, 12vw, 52px); }
+  .login-panel .profile-row { gap: 6px; }
+  .login-panel .profile-row .button { min-width: 82px; padding: 0 10px; font-size: 11px; }
   .games-screen { min-height: calc(100vh - 136px); padding: 38px 0 32px; }
   .game-library { margin-top: 30px; }
   .game-library-grid { grid-template-columns: 1fr; }
@@ -282,4 +310,7 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
   .hand .playing-card:first-child { margin-left: 0; }
   .room-strip { gap: 7px; padding: 10px; font-size: 8px; }
   .copy-button { font-size: 10px; }
+}
+@media (max-width: 420px) {
+  .badge { display: none; }
 }

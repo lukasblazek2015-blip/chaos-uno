@@ -17,11 +17,15 @@ Choose how many people and bots should play before creating a room. To play alon
 
 In **Player settings**, you can enable automatic drawing when your hand has no playable cards. It is off by default and saved only in the current browser on the current device.
 
-Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. Without a connected username, scores are stored only on that device.
+Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. Game results are kept on this device and placement totals are also saved online for signed-in profiles.
 
 ## Username profiles
 
-The app uses the `chaos-games` Supabase project to store usernames and placement counts. The Hall of Chaos is public to view without an account or password. In Supabase, open **SQL Editor** and run [`supabase/schema.sql`](./supabase/schema.sql) (run it again on existing projects to add placement columns and optional profile passwords). This enables the Hall of Chaos leaderboard, which lists first- through fourth-place finishes. To enable friends and play requests, also run [`supabase/friends.sql`](./supabase/friends.sql). Then open the game and use **Load / create** beside your username to save your own results online. The profile loads on other devices when you enter the same username.
+Chaos Club asks you to sign in or create a username before entering the game library. Your username is remembered on the current device; passwords are never saved. A password-protected profile asks for its password again on a new visit. The Hall of Chaos is public to view without an account or password.
+
+The app uses the `chaos-games` Supabase project to store usernames and placement counts. In Supabase, open **SQL Editor** and run [`supabase/schema.sql`](./supabase/schema.sql) (run it again on existing projects to add placement columns and optional profile passwords). This enables the Hall of Chaos leaderboard, which lists first- through fourth-place finishes. To enable friends and play requests, also run [`supabase/friends.sql`](./supabase/friends.sql). Username-only profiles are not identity-verified; use a unique username and add a password if you want to protect score updates.
+
+Games can read the signed-in public profile through `window.ChaosClub.profile` (for example, `window.ChaosClub.profile.username`). The object is `null` until a profile is loaded and does not expose passwords.
 
 Profiles are public to view, and passwords are optional. A password is stored as a server-side bcrypt hash and protects placement-score updates; it cannot be recovered because profiles do not use email. The first person to set a password on an unprotected username can claim it, so choose a unique username. Passwords require the updated schema and are never saved in the browser's local storage. Failed password checks are temporarily rate-limited using a one-way hash of the request address. Friend links and play requests remain public and are not protected by profile passwords. Do not use a real name or store private information. The browser uses a publishable API key; never put a Supabase secret or service-role key in the site.
 

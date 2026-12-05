@@ -19,10 +19,46 @@
         <span class="brand-mark">♠</span>
         <span>CHAOS CLUB</span>
       </a>
-      <span class="badge">CHAOS CLUB · GAME LIBRARY</span>
+      <div class="topbar-actions">
+        <span id="profile-status" class="profile-status" aria-live="polite"></span>
+        <button id="manage-profile" class="button button-quiet hidden" type="button">Profile</button>
+        <span class="badge">CHAOS CLUB · GAME LIBRARY</span>
+      </div>
     </header>
 
-    <section id="games-screen" class="games-screen" aria-labelledby="games-title">
+    <section id="login-screen" class="login-screen" aria-labelledby="login-title">
+      <div class="login-panel">
+        <p class="eyebrow">ONE PROFILE · EVERY GAME</p>
+        <h1 id="login-title">Welcome to<br><span>Chaos Club.</span></h1>
+        <p class="intro">Sign in or create a username to enter. Your profile name will follow you into every game.</p>
+        <form id="profile-login-form">
+          <label class="field-label" for="player-name">USERNAME <span>(3–18 letters, numbers, or _)</span></label>
+          <div class="profile-row">
+            <input id="player-name" class="text-input" maxlength="18" autocomplete="username" placeholder="CaptainSnack" required>
+            <button id="save-profile" class="button button-primary" type="submit">Sign in</button>
+          </div>
+          <label class="field-label login-password-label" for="profile-password">PROFILE PASSWORD <span>(if you set one)</span></label>
+          <input id="profile-password" class="text-input profile-password-input" type="password" maxlength="72" autocomplete="current-password" placeholder="Leave blank if your profile has no password">
+          <p id="profile-message" class="profile-message" aria-live="polite">Enter your username to continue. New usernames can be created here.</p>
+        </form>
+        <div id="profile-password-tools" class="profile-password-tools hidden">
+          <label class="field-label" for="new-profile-password">SET OR CHANGE PASSWORD</label>
+          <div class="profile-row">
+            <input id="new-profile-password" class="text-input" type="password" minlength="4" maxlength="72" autocomplete="new-password" placeholder="At least 4 characters">
+            <button id="set-profile-password" class="button button-secondary" type="button">Set password</button>
+            <button id="remove-profile-password" class="button button-quiet hidden" type="button">Remove</button>
+          </div>
+          <p class="settings-hint">No email or password recovery. A password protects score updates, but profiles remain public and friend actions are not password-protected. The first person to password-protect an open username can claim it.</p>
+        </div>
+        <div class="login-actions">
+          <button id="continue-to-app" class="button button-primary hidden" type="button">Continue to games</button>
+          <button id="sign-out" class="button button-quiet hidden" type="button">Sign out</button>
+        </div>
+        <p class="login-note">Your username is remembered on this device. Passwords are never saved here; profiles without a password can be accessed by anyone.</p>
+      </div>
+    </section>
+
+    <section id="games-screen" class="games-screen hidden" aria-labelledby="games-title">
       <div class="games-hero">
         <p class="eyebrow">WELCOME TO CHAOS CLUB</p>
         <h1 id="games-title">Pick your next<br><span>kind of chaos.</span></h1>
@@ -70,26 +106,9 @@
           <p class="eyebrow">CHAOS CLUB · CARD GAME</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
           <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. Empty your hand to claim first place, then spectate while everyone else finishes.</p>
-          <label class="field-label" for="player-name">USERNAME <span>(3–18 letters, numbers, or _)</span></label>
-          <div class="profile-row">
-            <input id="player-name" class="text-input" maxlength="18" autocomplete="username" placeholder="CaptainSnack">
-            <button id="save-profile" class="button button-secondary">Load / create</button>
-          </div>
-          <label class="field-label" for="profile-password">PROFILE PASSWORD <span>(optional)</span></label>
-          <input id="profile-password" class="text-input profile-password-input" type="password" maxlength="72" autocomplete="current-password" placeholder="Leave blank for a public profile">
-          <p id="profile-message" class="profile-message" aria-live="polite">Passwords are optional. The Hall stays public; username-only profiles can be accessed by anyone.</p>
-          <div id="profile-password-tools" class="profile-password-tools hidden">
-            <label class="field-label" for="new-profile-password">SET OR CHANGE PASSWORD</label>
-            <div class="profile-row">
-              <input id="new-profile-password" class="text-input" type="password" minlength="4" maxlength="72" autocomplete="new-password" placeholder="At least 4 characters">
-              <button id="set-profile-password" class="button button-secondary" type="button">Set password</button>
-              <button id="remove-profile-password" class="button button-quiet hidden" type="button">Remove</button>
-            </div>
-            <p class="settings-hint">No email or password recovery. A password protects score updates, but profiles remain public and friend actions are not password-protected. The first person to password-protect an open username can claim it.</p>
-          </div>
           <section id="friends-panel" class="friends-panel" aria-labelledby="friends-title">
             <h2 id="friends-title">Friends</h2>
-            <p class="friends-note">Browse every registered account or type to filter by username. Load or create your username above to add friends and invite them to play. Usernames are not verified.</p>
+            <p class="friends-note">Browse every registered account or type to filter by username. Your signed-in profile is used to add friends and invite them to play. Usernames are not verified.</p>
             <div class="profile-row">
               <input id="friend-search" class="text-input" maxlength="18" autocomplete="off" placeholder="Search usernames" aria-label="Search usernames">
               <button id="search-friend" class="button button-secondary">Refresh list</button>

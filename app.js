@@ -2,12 +2,14 @@
   "use strict";
 
   const $ = (selector) => document.querySelector(selector);
+  const loginScreen = $("#login-screen");
   const gamesScreen = $("#games-screen");
   const homeScreen = $("#home-screen");
   const gameScreen = $("#game-screen");
   const nameInput = $("#player-name");
   const roomInput = $("#room-code");
   const homeMessage = $("#home-message");
+  const joinParameter = new URLSearchParams(location.search).get("join");
   const SUPABASE_URL = "https://ukwxkkhwnexdzifafhny.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7hGf3PSzr4EVUh96WkfMOA_TTDqUprI";
   const profileClient = typeof window.supabase !== "undefined"
@@ -37,6 +39,23 @@
   const selectedFriendInvites = new Set();
   let recordedGames = readStore("chaos-club-recorded", []);
 
+  window.ChaosClub = Object.freeze({
+    get profile() {
+      if (!activeProfile) return null;
+      return Object.freeze({
+        username: activeProfile.username,
+        displayName: activeProfile.username,
+        wins: Number(activeProfile.wins) || 0,
+        secondPlaces: Number(activeProfile.second_places) || 0,
+        thirdPlaces: Number(activeProfile.third_places) || 0,
+        fourthPlaces: Number(activeProfile.fourth_places) || 0
+      });
+    },
+    get isSignedIn() {
+      return Boolean(activeProfile);
+    }
+  });
+
   function readStore(key, fallback) {
     try {
       const value = JSON.parse(localStorage.getItem(key));
@@ -47,13 +66,17 @@
   }
 
   function playerName() {
-    return nameInput.value.trim().slice(0, 18) || "Mystery Menace";
+    return activeProfile?.username || nameInput.value.trim().slice(0, 18) || "Mystery Menace";
   }
 
   function setProfileMessage(text, isError) {
     const message = $("#profile-message");
     message.textContent = text;
     message.classList.toggle("error", Boolean(isError));
+    const status = $("#profile-status");
+    status.textContent = activeProfile ? text : "";
+    status.classList.toggle("error", Boolean(isError));
+    status.classList.toggle("hidden", !activeProfile || !text);
   }
 
   function isMissingPasswordRpc(error) {
@@ -63,6 +86,9 @@
   function renderProfilePasswordTools() {
     $("#profile-password-tools").classList.toggle("hidden", !activeProfile);
     $("#remove-profile-password").classList.toggle("hidden", !activeProfilePasswordProtected);
+    $("#continue-to-app").classList.toggle("hidden", !activeProfile);
+    $("#sign-out").classList.toggle("hidden", !activeProfile);
+    $("#manage-profile").textContent = activeProfile ? `Profile · ${activeProfile.username}` : "Profile";
   }
 
   async function loadOrCreateProfile() {
@@ -80,6 +106,10 @@
 
     const button = $("#save-profile");
     const enteredPassword = $("#profile-password").value;
+    if (activeProfile && username === activeProfile.username && !enteredPassword) {
+      showSignedInHome();
+      return;
+    }
     if (enteredPassword && enteredPassword.length < 4) {
       setProfileMessage("Passwords must have at least 4 characters.", true);
       return;
@@ -161,6 +191,8 @@
       setProfileMessage(passwordProtected
         ? `Signed in as ${activeProfile.username}. Your profile password protects score updates.`
         : `Connected as ${activeProfile.username}. This username has no password; use the password form below to add one.`);
+      refreshHall();
+      showSignedInHome();
       await refreshFriends();
       await refreshFriendDirectory();
       await refreshPlayRequests();
@@ -573,25 +605,90 @@
     homeMessage.textContent = text;
   }
 
-  function showGame() {
+  function showLoginScreen() {
     window.scrollTo(0, 0);
+    loginScreen.classList.remove("hidden");
+    gamesScreen.classList.add("hidden");
+    homeScreen.classList.add("hidden");
+    gameScreen.classList.add("hidden");
+    $("#manage-profile").classList.add("hidden");
+    if (activeProfile) nameInput.value = activeProfile.username;
+    $("#profile-password").value = "";
+    renderProfilePasswordTools();
+    setProfileMessage(activeProfile
+      ? `Signed in as ${activeProfile.username}. Continue or switch profiles below.`
+      : "Enter your username to continue. New usernames can be created here.");
+  }
+
+  function showSignedInHome() {
+    if (joinParameter) {
+      setMessage("Your friend invited you to a room. Tap Join to connect.");
+      showCardLobby();
+    } else {
+      showGameLibrary();
+    }
+  }
+
+  function showGame() {
+    if (!activeProfile) {
+      showLoginScreen();
+      return;
+    }
+    window.scrollTo(0, 0);
+    loginScreen.classList.add("hidden");
     gamesScreen.classList.add("hidden");
     homeScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
+    $("#manage-profile").classList.add("hidden");
   }
 
   function showCardLobby() {
+    if (!activeProfile) {
+      showLoginScreen();
+      return;
+    }
     window.scrollTo(0, 0);
+    loginScreen.classList.add("hidden");
     gameScreen.classList.add("hidden");
     gamesScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
+    $("#manage-profile").classList.remove("hidden");
   }
 
   function showGameLibrary() {
+    if (!activeProfile) {
+      showLoginScreen();
+      return;
+    }
     window.scrollTo(0, 0);
+    loginScreen.classList.add("hidden");
     gameScreen.classList.add("hidden");
     homeScreen.classList.add("hidden");
     gamesScreen.classList.remove("hidden");
+    $("#manage-profile").classList.remove("hidden");
+  }
+
+  function signOut() {
+    clearInterval(friendsRefreshTimer);
+    friendsRefreshTimer = null;
+    activeProfile = null;
+    activeProfilePassword = "";
+    activeProfilePasswordProtected = false;
+    localStorage.removeItem("chaos-club-profile");
+    $("#profile-password").value = "";
+    $("#new-profile-password").value = "";
+    nameInput.value = "";
+    savedFriendProfiles = [];
+    friendDirectory = [];
+    friendDirectoryUsernames = new Set();
+    selectedFriendInvites.clear();
+    pendingPlayRequestRecipients = [];
+    renderSavedFriends();
+    renderFriendDirectory();
+    updateHighScore();
+    renderProfilePasswordTools();
+    setProfileMessage("Signed out. Sign in to enter Chaos Club.");
+    showLoginScreen();
   }
 
   function fail(message) {
@@ -1273,7 +1370,13 @@
   $("#open-card-game").addEventListener("click", showCardLobby);
   $("#back-to-games").addEventListener("click", showGameLibrary);
   $("#create-room").addEventListener("click", startHosting);
-  $("#save-profile").addEventListener("click", loadOrCreateProfile);
+  $("#profile-login-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadOrCreateProfile();
+  });
+  $("#manage-profile").addEventListener("click", showLoginScreen);
+  $("#continue-to-app").addEventListener("click", showSignedInHome);
+  $("#sign-out").addEventListener("click", signOut);
   $("#set-profile-password").addEventListener("click", setProfilePassword);
   $("#remove-profile-password").addEventListener("click", removeProfilePassword);
   $("#search-friend").addEventListener("click", refreshFriendDirectory);
@@ -1340,17 +1443,14 @@
     $("#color-picker").classList.add("hidden");
   });
 
-  const joinParameter = new URLSearchParams(location.search).get("join");
   if (joinParameter) {
     roomInput.value = joinParameter;
-    setMessage("Your friend invited you to a room. Add your name and tap Join.");
-    showCardLobby();
+    setProfileMessage("Sign in to open your friend's room invite.");
   }
   updateHighScore();
-  refreshHall();
   const savedUsername = readStore("chaos-club-profile", "");
   if (savedUsername) {
     nameInput.value = savedUsername;
     loadOrCreateProfile();
-  } else refreshFriendDirectory();
+  }
 })();
