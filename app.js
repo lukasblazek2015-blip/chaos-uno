@@ -199,8 +199,9 @@
       renderProfilePasswordTools();
       setProfileMessage(`Password set for ${activeProfile.username}. Keep it safe; there is no recovery email.`);
     } catch (error) {
+      $("#new-profile-password").value = "";
       const message = isMissingPasswordRpc(error)
-        ? "Password support needs the updated Supabase schema. Run supabase/schema.sql, then reload."
+        ? "Password setup is not installed in Supabase, so nothing was saved. Run the latest supabase/schema.sql in Supabase SQL Editor, reload, then set it again."
         : `Could not set password: ${error.message}`;
       setProfileMessage(message, true);
     } finally {
