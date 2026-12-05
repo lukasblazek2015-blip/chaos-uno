@@ -27,6 +27,8 @@ The app uses the `chaos-games` Supabase project to store usernames and placement
 
 Games can read the signed-in public profile through `window.ChaosClub.profile` (for example, `window.ChaosClub.profile.username`). The object is `null` until a profile is loaded and does not expose passwords.
 
+The crown is a visual owner badge for the `owner_luky` username in profile lists, the leaderboard, and game player names. It does not grant special game permissions.
+
 Profiles are public to view, and passwords are optional. A password is stored as a server-side bcrypt hash and protects placement-score updates; it cannot be recovered because profiles do not use email. The first person to set a password on an unprotected username can claim it, so choose a unique username. Passwords require the updated schema and are never saved in the browser's local storage. Failed password checks are temporarily rate-limited using a one-way hash of the request address. Friend links and play requests remain public and are not protected by profile passwords. Do not use a real name or store private information. The browser uses a publishable API key; never put a Supabase secret or service-role key in the site.
 
 ## Friends and play requests

@@ -12,6 +12,7 @@
   const joinParameter = new URLSearchParams(location.search).get("join");
   const SUPABASE_URL = "https://ukwxkkhwnexdzifafhny.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7hGf3PSzr4EVUh96WkfMOA_TTDqUprI";
+  const OWNER_USERNAME = "owner_luky";
   const profileClient = typeof window.supabase !== "undefined"
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : null;
@@ -88,7 +89,9 @@
     $("#remove-profile-password").classList.toggle("hidden", !activeProfilePasswordProtected);
     $("#continue-to-app").classList.toggle("hidden", !activeProfile);
     $("#sign-out").classList.toggle("hidden", !activeProfile);
-    $("#manage-profile").textContent = activeProfile ? `Profile · ${activeProfile.username}` : "Profile";
+    $("#manage-profile").innerHTML = activeProfile
+      ? `Profile · ${profileNameMarkup(activeProfile.username)}`
+      : "Profile";
   }
 
   async function loadOrCreateProfile() {
@@ -274,9 +277,17 @@
     return value.trim().toLowerCase();
   }
 
+  function profileNameMarkup(username) {
+    const displayName = String(username || "");
+    const ownerCrown = normalizedUsername(displayName) === OWNER_USERNAME
+      ? '<span class="owner-crown" role="img" aria-label="Chaos Club owner" title="Chaos Club owner">👑</span>'
+      : "";
+    return `<span class="profile-name">${escapeHtml(displayName)}${ownerCrown}</span>`;
+  }
+
   function profileMarkup(profile, actionMarkup) {
     const wins = Number(profile.wins) || 0;
-    return `<article class="friend-card"><div class="friend-details"><strong>${escapeHtml(profile.username)}</strong><span>${wins} ${wins === 1 ? "win" : "wins"} · public profile</span></div><div class="friend-actions">${actionMarkup}</div></article>`;
+    return `<article class="friend-card"><div class="friend-details"><strong>${profileNameMarkup(profile.username)}</strong><span>${wins} ${wins === 1 ? "win" : "wins"} · public profile</span></div><div class="friend-actions">${actionMarkup}</div></article>`;
   }
 
   function renderSavedFriends() {
@@ -455,7 +466,7 @@
         );
       }).join("");
       const outgoingMarkup = (outgoing.data || []).map((request) =>
-        `<article class="friend-card request-status"><div class="friend-details"><strong>To ${escapeHtml(request.to_username)}</strong><span>Play request · ${escapeHtml(request.status)}</span></div></article>`
+        `<article class="friend-card request-status"><div class="friend-details"><strong>To ${profileNameMarkup(request.to_username)}</strong><span>Play request · ${escapeHtml(request.status)}</span></div></article>`
       ).join("");
       $("#play-requests").innerHTML = inboundMarkup + outgoingMarkup ||
         '<p class="empty-friends">No play requests yet.</p>';
@@ -839,7 +850,7 @@
     for (let index = 0; index < waiting; index += 1) seats.push({ name: "Waiting for friend…", ready: false });
     $("#lobby-count").textContent = `${waiting} more ${waiting === 1 ? "person" : "people"}`;
     $("#lobby-roster").innerHTML = seats.map((seat) =>
-      `<span class="lobby-seat ${seat.ready ? "ready" : ""}">${escapeHtml(seat.name)}</span>`
+      `<span class="lobby-seat ${seat.ready ? "ready" : ""}">${profileNameMarkup(seat.name)}</span>`
     ).join("");
   }
 
@@ -1151,10 +1162,10 @@
       const cards = visibleHand
         ? opponent.hand.map(miniCardMarkup).join("")
         : Array.from({ length: Math.min(opponentCount, 7) }, () => '<span class="mini-back"></span>').join("");
-      return `<div class="opponent-seat ${isActive ? "turn-active" : ""} ${place ? "player-finished" : ""}" data-player-id="${escapeHtml(opponent.id)}"><div class="opponent-meta">${escapeHtml(opponent.name)} · ${opponentCount} cards${isActive ? " · THEIR TURN" : ""}<br>${kind}${rankText}</div><div class="opponent-cards ${visibleHand ? "revealed-hand" : ""}">${cards}</div></div>`;
+      return `<div class="opponent-seat ${isActive ? "turn-active" : ""} ${place ? "player-finished" : ""}" data-player-id="${escapeHtml(opponent.id)}"><div class="opponent-meta">${profileNameMarkup(opponent.name)} · ${opponentCount} cards${isActive ? " · THEIR TURN" : ""}<br>${kind}${rankText}</div><div class="opponent-cards ${visibleHand ? "revealed-hand" : ""}">${cards}</div></div>`;
     }).join("");
     const myRankText = myPlace ? ` · ${ordinalPlace(myPlace).toUpperCase()} PLACE` : "";
-    $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards${isMyTurn ? " · YOUR TURN" : ""}${myRankText}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
+    $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${profileNameMarkup(me.name)} · ${myHand.length} cards${isMyTurn ? " · YOUR TURN" : ""}${myRankText}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
     $("#discard-pile").innerHTML = cardMarkup(topCard, false, true);
     $("#current-color").innerHTML = `<span class="${currentColor}"></span>`;
     $("#draw-card").disabled = !isMyTurn;
@@ -1171,7 +1182,7 @@
     $("#game-standings").innerHTML = `<h2>Places</h2>${standingsPlayers.map((player) => {
       const place = finishOrder.indexOf(player.id) + 1;
       const label = place ? ordinalPlace(place) : "Still playing";
-      return `<div class="standing-row ${place === 1 ? "first-place" : ""}"><strong>${place ? ordinalPlace(place).toUpperCase() : "—"}</strong><span>${escapeHtml(player.name)}</span><span>${label}</span></div>`;
+      return `<div class="standing-row ${place === 1 ? "first-place" : ""}"><strong>${place ? ordinalPlace(place).toUpperCase() : "—"}</strong><span>${profileNameMarkup(player.name)}</span><span>${label}</span></div>`;
     }).join("")}`;
 
     let status;
@@ -1292,17 +1303,17 @@
       return;
     }
     board.innerHTML = `${updateNotice}<div class="hall-row hall-labels" aria-hidden="true"><span>Player</span><span>1st</span><span>2nd</span><span>3rd</span><span>4th</span></div>${rankedProfiles.map((profile, index) =>
-      `<div class="hall-row${index === 0 ? " hall-leader" : ""}"><strong>${escapeHtml(profile.username)}</strong><span>${Number(profile.wins) || 0}</span><span>${hasPlacementCounts ? Number(profile.second_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.third_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.fourth_places) || 0 : "—"}</span></div>`
+      `<div class="hall-row${index === 0 ? " hall-leader" : ""}"><strong>${profileNameMarkup(profile.username)}</strong><span>${Number(profile.wins) || 0}</span><span>${hasPlacementCounts ? Number(profile.second_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.third_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.fourth_places) || 0 : "—"}</span></div>`
     ).join("")}`;
   }
 
   function updateHighScore() {
     if (activeProfile) {
-      $("#high-score").textContent = `${escapeHtml(activeProfile.username)} · ${activeProfile.wins} ${activeProfile.wins === 1 ? "win" : "wins"} · online`;
+      $("#high-score").innerHTML = `${profileNameMarkup(activeProfile.username)} · ${activeProfile.wins} ${activeProfile.wins === 1 ? "win" : "wins"} · online`;
       return;
     }
     const score = readStore("chaos-club-score", { wins: 0 });
-    $("#high-score").textContent = score.wins ? `${escapeHtml(score.name || "You")} · ${score.wins} ${score.wins === 1 ? "win" : "wins"} · this device` : "No wins yet. Time to make history.";
+    $("#high-score").innerHTML = score.wins ? `${profileNameMarkup(score.name || "You")} · ${score.wins} ${score.wins === 1 ? "win" : "wins"} · this device` : "No wins yet. Time to make history.";
   }
 
   function inviteUrl() {

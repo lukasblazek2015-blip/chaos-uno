@@ -28,6 +28,8 @@ button { cursor: pointer; }
 .profile-status { max-width: 220px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .profile-status.error { color: var(--coral); }
 #manage-profile { min-height: 36px; padding: 0 11px; font-size: 11px; }
+.profile-name { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; vertical-align: middle; }
+.owner-crown { display: inline-grid; flex: 0 0 auto; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #ffce5326; font: 11px/1 system-ui, sans-serif; }
 .brand { display: flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--coral); color: #201f38; font-size: 20px; }
 .badge, .eyebrow, .field-label, .room-strip, .deck-stack > span, .opponent-meta, footer, .fine-print { font-family: "DM Mono", monospace; letter-spacing: .08em; }
