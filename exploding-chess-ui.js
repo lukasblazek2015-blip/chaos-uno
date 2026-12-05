@@ -228,18 +228,21 @@
     return nextPeer;
   }
 
-  function hostGame() {
+  function hostGame(invitees) {
     if (!window.ChaosClub.isSignedIn) {
       setLobbyStatus("Sign in to host a game.", true);
       return;
     }
+    const recipients = Array.isArray(invitees) ? invitees : [];
     resetRoom();
     role = "host";
-    setLobbyStatus("Opening a room…");
+    setLobbyStatus(recipients.length ? "Opening a room for your friend…" : "Opening a room…");
     const nextPeer = createPeer((roomId) => {
       if (peer !== nextPeer || role !== "host") return;
       showInvite(roomId);
-      setLobbyStatus("Room ready. Share the invite link and wait for your friend.");
+      setLobbyStatus(recipients.length
+        ? "Room ready. Sending your friend a play request…"
+        : "Room ready. Share the invite link and wait for your friend.");
       nextPeer.on("connection", (nextConnection) => {
         if (role !== "host" || connection) {
           nextConnection.close();
@@ -247,8 +250,29 @@
         }
         attachConnection(nextConnection, true);
       });
+      if (recipients.length) {
+        window.ChaosClub.createPlayRequest(recipients[0], roomId, "chess")
+          .then(() => setLobbyStatus(`Exploding Chess invite sent to ${recipients[0]}.`))
+          .catch((error) => setLobbyStatus(`Room ready, but the invite could not be sent: ${error.message}`, true));
+      }
     });
     if (!nextPeer) role = null;
+  }
+
+  function hostForFriends(invitees) {
+    if (!Array.isArray(invitees) || invitees.length !== 1) {
+      throw new Error("Exploding Chess rooms need exactly one invited friend.");
+    }
+    if (!showChessScreen()) throw new Error("Sign in before creating a chess room.");
+    hostGame(invitees);
+  }
+
+  function joinFriendRoom(roomId) {
+    if (!showChessScreen()) {
+      setLobbyStatus("Sign in before joining an Exploding Chess room.", true);
+      return;
+    }
+    joinGame(roomId);
   }
 
   function joinGame(roomId) {
@@ -458,7 +482,7 @@
   });
   $("#back-from-chess").addEventListener("click", leaveToLibrary);
   $("#play-chess-bot").addEventListener("click", startBotGame);
-  $("#host-chess").addEventListener("click", hostGame);
+  $("#host-chess").addEventListener("click", () => hostGame());
   $("#join-chess").addEventListener("click", () => joinGame());
   $("#chess-room-code").addEventListener("keydown", (event) => {
     if (event.key === "Enter") joinGame();
@@ -473,6 +497,10 @@
     if (squareButton) selectSquare(squareButton.dataset.square);
   });
   window.addEventListener("chaos-club:profile-ready", openInviteRoom);
-  window.ChaosChessApp = Object.freeze({ stop: resetRoom });
+  window.ChaosChessApp = Object.freeze({
+    stop: resetRoom,
+    hostForFriends,
+    joinRoom: joinFriendRoom
+  });
   openInviteRoom();
 })();

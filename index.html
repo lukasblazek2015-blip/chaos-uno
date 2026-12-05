@@ -11,8 +11,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="game.js" defer></script>
   <script src="exploding-chess.js" defer></script>
+  <script src="four-player-chess.js" defer></script>
   <script src="app.js" defer></script>
   <script src="exploding-chess-ui.js" defer></script>
+  <script src="four-player-chess-ui.js" defer></script>
 </head>
 <body>
   <main class="page">
@@ -72,7 +74,7 @@
             <p class="eyebrow">THE GAME ROOM</p>
             <h2 id="game-library-title">Choose a game</h2>
           </div>
-          <span class="game-count">2 GAMES READY</span>
+          <span class="game-count">3 GAMES READY</span>
         </div>
         <div class="game-library-grid">
           <button id="open-card-game" class="game-tile available-game" type="button" aria-label="Play Chaos Cards">
@@ -99,6 +101,22 @@
               <span class="tile-play">Choose game <span aria-hidden="true">→</span></span>
             </span>
           </button>
+          <button id="open-four-chess-game" class="game-tile available-game" type="button" aria-label="Play Four-Player Chess">
+            <span class="four-chess-tile-art" aria-hidden="true">
+              <span class="four-chess-piece north-piece">♟</span>
+              <span class="four-chess-piece east-piece">♟</span>
+              <span class="four-chess-piece south-piece">♟</span>
+              <span class="four-chess-piece west-piece">♟</span>
+              <span class="four-chess-center">4</span>
+            </span>
+            <span class="tile-content">
+              <span class="game-status-label">READY TO PLAY</span>
+              <strong class="tile-title">Four-Player Chess</strong>
+              <span class="tile-description">Four kings. No teams. Fight the bots or invite up to three friends.</span>
+              <span class="tile-tags"><span>FREE FOR ALL</span><span>BOTS + FRIENDS</span></span>
+              <span class="tile-play">Choose game <span aria-hidden="true">→</span></span>
+            </span>
+          </button>
           <article class="game-tile coming-soon" aria-label="More games coming soon">
             <span class="coming-icon" aria-hidden="true">✧</span>
             <span class="tile-content">
@@ -107,6 +125,108 @@
               <span class="tile-description">New ways to cause friendly chaos will show up here.</span>
             </span>
           </article>
+        </div>
+      </section>
+      <section id="friends-panel" class="friends-panel menu-friends-panel" aria-labelledby="friends-title">
+        <div class="friends-heading">
+          <div>
+            <p class="eyebrow">YOUR GAME CREW</p>
+            <h2 id="friends-title">Friends</h2>
+          </div>
+          <span class="game-count">ONE LIST · EVERY GAME</span>
+        </div>
+        <p class="friends-note">Find players by username, add them here, then invite them to any ready online game. Usernames are not verified.</p>
+        <div class="profile-row">
+          <input id="friend-search" class="text-input" maxlength="18" autocomplete="off" placeholder="Search usernames" aria-label="Search usernames">
+          <button id="search-friend" class="button button-secondary" type="button">Refresh list</button>
+        </div>
+        <p id="friend-message" class="profile-message" aria-live="polite">Load your username profile above to find and add friends.</p>
+        <div id="friend-search-result" class="friend-list"></div>
+        <h3 class="friends-subtitle">Your friends</h3>
+        <div id="friend-list" class="friend-list"><p class="empty-friends">Load your username profile above to see your friends.</p></div>
+        <div class="friend-room-setup">
+          <p id="invite-selection-summary" class="empty-friends">Select one or more friends to invite.</p>
+          <label>
+            <span class="field-label">GAME</span>
+            <select id="friend-game-type" class="text-input">
+              <option value="cards">Chaos Cards</option>
+              <option value="chess">Exploding Chess</option>
+              <option value="four-chess">Four-Player Chess</option>
+            </select>
+          </label>
+          <label id="friend-bot-options">
+            <span class="field-label">BOTS IN THE SAME ROOM</span>
+            <select id="friend-game-bots" class="text-input">
+              <option value="0">0 bots</option>
+              <option value="1">1 bot</option>
+              <option value="2">2 bots</option>
+              <option value="3">3 bots</option>
+            </select>
+          </label>
+          <p id="friend-game-seat-note" class="settings-hint">You + invited friends + bots must fit in 4 seats.</p>
+          <button id="create-friend-game" class="button button-primary" type="button" disabled>Create room and invite selected friends</button>
+        </div>
+        <h3 class="friends-subtitle">Play requests</h3>
+        <div id="play-requests" class="friend-list"><p class="empty-friends">Load your username profile above to see play requests.</p></div>
+        <p class="settings-hint">Friend requests use public usernames and room links; accounts are not verified.</p>
+      </section>
+    </section>
+
+    <section id="four-chess-screen" class="four-chess-screen hidden" aria-labelledby="four-chess-title">
+      <button id="back-from-four-chess" class="button button-quiet game-library-back" type="button">← All games</button>
+      <div class="four-chess-heading">
+        <p class="eyebrow">CHAOS CLUB · FREE-FOR-ALL</p>
+        <h1 id="four-chess-title">Four-player<br><span>Chess.</span></h1>
+        <p class="intro">Four sides, four players, no teams. Checkmate or stalemate eliminates a player; the last king standing wins.</p>
+      </div>
+      <section id="four-chess-lobby" class="four-chess-lobby" aria-label="Four-player chess lobby">
+        <h2>Choose your table</h2>
+        <p>Play against three bots, host a full four-seat room, or join a friend's room.</p>
+        <div class="four-chess-actions">
+          <button id="play-four-chess-bots" class="button button-primary" type="button">Play with 3 bots</button>
+          <label>
+            <span class="field-label">BOTS IN YOUR ONLINE ROOM</span>
+            <select id="four-chess-host-bots" class="text-input">
+              <option value="0">0 bots · 3 friends needed</option>
+              <option value="1">1 bot · 2 friends needed</option>
+              <option value="2">2 bots · 1 friend needed</option>
+            </select>
+          </label>
+          <button id="host-four-chess" class="button button-secondary" type="button">Host online game</button>
+          <div class="chess-join-row">
+            <input id="four-chess-room-code" class="text-input" maxlength="64" autocomplete="off" placeholder="Friend's four-player room code" aria-label="Friend's four-player chess room code">
+            <button id="join-four-chess" class="button button-secondary" type="button">Join</button>
+          </div>
+        </div>
+        <div id="four-chess-room-share" class="chess-room-share hidden">
+          <label class="field-label" for="four-chess-invite-link">ROOM INVITE LINK</label>
+          <div class="chess-join-row">
+            <input id="four-chess-invite-link" class="text-input" readonly aria-label="Four-player chess invite link">
+            <button id="copy-four-chess-invite" class="button button-secondary" type="button">Copy</button>
+          </div>
+        </div>
+        <p id="four-chess-lobby-status" class="profile-message" aria-live="polite">A four-player room needs four seats. Bots can fill any open seats.</p>
+      </section>
+      <section id="four-chess-match" class="four-chess-match hidden" aria-label="Four-player chess match">
+        <div class="chess-match-heading">
+          <div><p class="eyebrow">FREE-FOR-ALL · FOUR SEATS</p><h2>Battlefield</h2></div>
+          <button id="leave-four-chess" class="button button-quiet" type="button">Leave game</button>
+        </div>
+        <p id="four-chess-status" class="chess-status" aria-live="polite"></p>
+        <div class="four-chess-player-strip" role="group" aria-label="Four players">
+          <div class="four-chess-player north-seat" data-seat="north"><span class="four-seat-mark">N</span><span class="four-seat-info"><span>NORTH</span><strong></strong></span><span class="four-seat-turn">READY</span></div>
+          <div class="four-chess-player east-seat" data-seat="east"><span class="four-seat-mark">E</span><span class="four-seat-info"><span>EAST</span><strong></strong></span><span class="four-seat-turn">READY</span></div>
+          <div class="four-chess-player south-seat" data-seat="south"><span class="four-seat-mark">S</span><span class="four-seat-info"><span>SOUTH</span><strong></strong></span><span class="four-seat-turn">READY</span></div>
+          <div class="four-chess-player west-seat" data-seat="west"><span class="four-seat-mark">W</span><span class="four-seat-info"><span>WEST</span><strong></strong></span><span class="four-seat-turn">READY</span></div>
+        </div>
+        <div class="four-chess-play-area">
+          <div id="four-chess-board" class="four-chess-board" role="grid" aria-label="Four-player chess board"></div>
+          <aside class="four-chess-side-panel">
+            <div class="chess-intel-block"><p class="field-label">HOW TO WIN</p><p>Eliminate the other three kings. Checkmate and stalemate both eliminate that player.</p></div>
+            <div class="chess-intel-block"><p class="field-label">TURN ORDER</p><p>North → East → South → West. Eliminated players are skipped.</p></div>
+            <p class="field-label chess-history-label">LAST MOVE</p>
+            <p id="four-chess-last-move" class="chess-last-move">Make the first move.</p>
+          </aside>
         </div>
       </section>
     </section>
@@ -175,35 +295,6 @@
           <p class="eyebrow">CHAOS CLUB · CARD GAME</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
           <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. Empty your hand to claim first place, then spectate while everyone else finishes.</p>
-          <section id="friends-panel" class="friends-panel" aria-labelledby="friends-title">
-            <h2 id="friends-title">Friends</h2>
-            <p class="friends-note">Browse every registered account or type to filter by username. Your signed-in profile is used to add friends and invite them to play. Usernames are not verified.</p>
-            <div class="profile-row">
-              <input id="friend-search" class="text-input" maxlength="18" autocomplete="off" placeholder="Search usernames" aria-label="Search usernames">
-              <button id="search-friend" class="button button-secondary">Refresh list</button>
-            </div>
-            <p id="friend-message" class="profile-message" aria-live="polite">Load your username profile above to find and add friends.</p>
-            <div id="friend-search-result" class="friend-list"></div>
-            <h3 class="friends-subtitle">Your friends</h3>
-            <div id="friend-list" class="friend-list"><p class="empty-friends">Load your username profile above to see your friends.</p></div>
-            <div class="friend-room-setup">
-              <p id="invite-selection-summary" class="empty-friends">Select one or more friends to invite.</p>
-              <label>
-                <span class="field-label">BOTS IN THE SAME ROOM</span>
-                <select id="friend-game-bots" class="text-input">
-                  <option value="0">0 bots</option>
-                  <option value="1">1 bot</option>
-                  <option value="2">2 bots</option>
-                  <option value="3">3 bots</option>
-                </select>
-              </label>
-              <p class="settings-hint">You + invited friends + bots must fit in 4 seats.</p>
-              <button id="create-friend-game" class="button button-primary" type="button" disabled>Create room and invite selected friends</button>
-            </div>
-            <h3 class="friends-subtitle">Play requests</h3>
-            <div id="play-requests" class="friend-list"><p class="empty-friends">Load your username profile above to see play requests.</p></div>
-            <p class="settings-hint">Play requests share a room invite link. Anyone can send or change requests while profiles have no password.</p>
-          </section>
           <details class="player-settings">
             <summary>Player settings</summary>
             <label class="setting-option" for="auto-draw">

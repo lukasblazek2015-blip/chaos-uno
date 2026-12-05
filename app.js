@@ -55,6 +55,9 @@
     },
     get isSignedIn() {
       return Boolean(activeProfile);
+    },
+    createPlayRequest(username, roomCode, gameType) {
+      return createPlayRequest(username, roomCode, gameType);
     }
   });
 
@@ -100,7 +103,6 @@
       setProfileMessage("Profile service could not load. Check your internet connection and reload.", true);
       return;
     }
-
     const username = nameInput.value.trim().toLowerCase();
     if (!/^[a-z0-9_]{3,18}$/.test(username)) {
       setProfileMessage("Use 3–18 letters, numbers, or underscores for your username.", true);
@@ -292,6 +294,21 @@
   }
 
   function renderSavedFriends() {
+    const gameType = $("#friend-game-type").value;
+    const isChess = gameType === "chess";
+    const isFourChess = gameType === "four-chess";
+    $("#friend-bot-options").classList.toggle("hidden", isChess);
+    $("#friend-game-seat-note").textContent = isChess
+      ? "Exploding Chess is a 1v1 game. Select one friend."
+      : isFourChess
+        ? "Four-player Chess needs exactly 4 seats: you, friends, and bots."
+        : "You + invited friends + bots must fit in 4 seats.";
+    $("#create-friend-game").textContent = isChess
+      ? "Create chess room and invite friend"
+      : isFourChess
+        ? "Create Four-Player Chess room and invite selected friends"
+        : "Create Chaos Cards room and invite selected friends";
+
     if (!activeProfile) {
       $("#friend-list").innerHTML = '<p class="empty-friends">Load your username profile above to see your friends.</p>';
       $("#invite-selection-summary").textContent = "Load your username profile to invite friends.";
@@ -313,16 +330,27 @@
     }
 
     const count = selectedFriendInvites.size;
-    const botCount = Number($("#friend-game-bots").value);
-    const hasRoom = count > 0 && 1 + count + botCount <= 4;
+    const botCount = isChess ? 0 : Number($("#friend-game-bots").value);
+    const maxFriends = isChess ? 1 : 3;
+    const seatCount = 1 + count + botCount;
+    const hasRoom = count > 0 && count <= maxFriends &&
+      (isFourChess ? seatCount === 4 : seatCount <= 4);
     const selectedNames = savedFriendProfiles
       .filter((profile) => selectedFriendInvites.has(profile.username))
       .map((profile) => profile.username);
     $("#invite-selection-summary").textContent = !count
       ? "No friends selected. Tap “Select invite” beside a friend above to add them."
+      : count > maxFriends
+        ? "Exploding Chess is 1v1. Select one friend or remove extra selections."
       : hasRoom
-        ? `Inviting ${selectedNames.join(", ")} with ${botCount} bot${botCount === 1 ? "" : "s"}.`
-        : "Too many players selected. Reduce friends or bots to fit 4 seats.";
+        ? isChess
+          ? `Inviting ${selectedNames.join(", ")} to a 1v1 Exploding Chess room.`
+          : isFourChess
+            ? `Inviting ${selectedNames.join(", ")} with ${botCount} bot${botCount === 1 ? "" : "s"} to fill all four seats.`
+            : `Inviting ${selectedNames.join(", ")} with ${botCount} bot${botCount === 1 ? "" : "s"}.`
+        : isFourChess
+          ? `This game needs exactly 4 seats. Add/remove a friend or choose ${Math.max(0, 3 - count)} bot${Math.max(0, 3 - count) === 1 ? "" : "s"}.`
+          : "Too many players selected. Reduce friends or bots to fit 4 seats.";
     $("#create-friend-game").disabled = !hasRoom;
   }
 
@@ -444,7 +472,7 @@
           .eq("status", "pending")
           .order("created_at", { ascending: false }),
         profileClient.from("play_requests")
-          .select("id,from_username,to_username,status,created_at")
+          .select("id,from_username,to_username,invite_url,status,created_at")
           .eq("from_username", activeProfile.username)
           .in("status", ["pending", "accepted", "declined"])
           .order("created_at", { ascending: false })
@@ -461,14 +489,21 @@
       const byName = new Map((profiles || []).map((profile) => [profile.username, profile]));
       const inboundMarkup = (incoming.data || []).map((request) => {
         const profile = byName.get(request.from_username) || { username: request.from_username, wins: 0 };
+        const gameType = requestGameType(request.invite_url);
+        const gameName = gameType === "four-chess" ? "Four-Player Chess" : gameType === "chess" ? "Exploding Chess" : gameType === "cards" ? "Chaos Cards" : "Unknown game";
+        const acceptButton = gameType
+          ? `<button class="button button-primary" data-request-action="accept" data-game-type="${gameType}" data-request-id="${request.id}" data-room-code="${escapeHtml(request.room_code)}">Accept ${gameName}</button>`
+          : '<span class="friend-self">Unsupported invite</span>';
         return profileMarkup(profile,
-          `<button class="button button-primary" data-request-action="accept" data-request-id="${request.id}" data-room-code="${escapeHtml(request.room_code)}">Accept</button>
+          `${acceptButton}
            <button class="button button-quiet" data-request-action="decline" data-request-id="${request.id}">Decline</button>`
         );
       }).join("");
-      const outgoingMarkup = (outgoing.data || []).map((request) =>
-        `<article class="friend-card request-status"><div class="friend-details"><strong>To ${profileNameMarkup(request.to_username)}</strong><span>Play request · ${escapeHtml(request.status)}</span></div></article>`
-      ).join("");
+      const outgoingMarkup = (outgoing.data || []).map((request) => {
+        const gameType = requestGameType(request.invite_url);
+        const gameName = gameType === "four-chess" ? "Four-Player Chess" : gameType === "chess" ? "Exploding Chess" : gameType === "cards" ? "Chaos Cards" : "Unknown game";
+        return `<article class="friend-card request-status"><div class="friend-details"><strong>To ${profileNameMarkup(request.to_username)}</strong><span>${gameName} request · ${escapeHtml(request.status)}</span></div></article>`;
+      }).join("");
       $("#play-requests").innerHTML = inboundMarkup + outgoingMarkup ||
         '<p class="empty-friends">No play requests yet.</p>';
     } catch (error) {
@@ -498,17 +533,39 @@
     await refreshFriendDirectory();
   }
 
-  async function sendPlayRequest(username, roomCode) {
+  function requestGameType(inviteUrl) {
+    const url = new URL(inviteUrl, location.origin);
+    if (url.searchParams.has("fourChess")) return "four-chess";
+    if (url.searchParams.has("chess")) return "chess";
+    if (url.searchParams.has("join")) return "cards";
+    return null;
+  }
+
+  async function sendPlayRequest(username, roomCode, gameType = "cards") {
     if (!activeProfile) throw new Error("Load your username profile first.");
-    const invite = `${location.origin}${location.pathname}?join=${encodeURIComponent(roomCode)}`;
+    const inviteParameter = {
+      cards: "join",
+      chess: "chess",
+      "four-chess": "fourChess"
+    }[gameType];
+    if (!inviteParameter) throw new Error("Choose a supported game.");
+    const inviteUrl = new URL(location.href);
+    inviteUrl.search = "";
+    inviteUrl.hash = "";
+    inviteUrl.searchParams.set(inviteParameter, roomCode);
     const { error } = await profileClient.from("play_requests").insert({
       from_username: activeProfile.username,
       to_username: username,
       room_code: roomCode,
-      invite_url: invite,
+      invite_url: inviteUrl.toString(),
       status: "pending"
     });
     if (error) throw error;
+  }
+
+  async function createPlayRequest(username, roomCode, gameType) {
+    await sendPlayRequest(username, roomCode, gameType);
+    await refreshPlayRequests();
   }
 
   function toggleFriendInvite(username) {
@@ -519,16 +576,33 @@
     if (selectedFriendInvites.has(username)) {
       selectedFriendInvites.delete(username);
     } else {
-      const botCount = Number($("#friend-game-bots").value);
-      if (1 + selectedFriendInvites.size + 1 + botCount > 4) {
+      const gameType = $("#friend-game-type").value;
+      const isChess = gameType === "chess";
+      if (isChess && selectedFriendInvites.size >= 1) {
+        setFriendMessage("Exploding Chess is 1v1. Remove the selected friend before choosing another.", true);
+        return;
+      }
+      if (gameType === "four-chess" && selectedFriendInvites.size >= 3) {
+        setFriendMessage("Four-Player Chess has room for up to three friends.", true);
+        return;
+      }
+      const botCount = isChess || gameType === "four-chess" ? 0 : Number($("#friend-game-bots").value);
+      if (gameType !== "four-chess" && 1 + selectedFriendInvites.size + 1 + botCount > 4) {
         setFriendMessage(`With ${botCount} bot${botCount === 1 ? "" : "s"}, there is no seat left for another friend.`, true);
         return;
       }
       selectedFriendInvites.add(username);
     }
+    if ($("#friend-game-type").value === "four-chess") {
+      $("#friend-game-bots").value = String(Math.max(0, 3 - selectedFriendInvites.size));
+    }
     renderSavedFriends();
     setFriendMessage(selectedFriendInvites.size
-      ? "Choose your bot count, then create one room to invite everyone selected."
+      ? $("#friend-game-type").value === "chess"
+        ? "Create a 1v1 Exploding Chess room for your selected friend."
+        : $("#friend-game-type").value === "four-chess"
+          ? "Your friends and bots fill all four seats. Create the room to send their invites."
+          : "Choose your bot count, then create one room to invite everyone selected."
       : "Select one or more friends to invite.");
   }
 
@@ -537,12 +611,50 @@
       setFriendMessage("Load your username profile before inviting friends.", true);
       return;
     }
+    const gameType = $("#friend-game-type").value;
+    const invitees = [...selectedFriendInvites];
+    if (gameType === "chess") {
+      if (invitees.length !== 1) {
+        setFriendMessage("Select exactly one friend for an Exploding Chess room.", true);
+        return;
+      }
+      if (!window.ChaosChessApp || typeof window.ChaosChessApp.hostForFriends !== "function") {
+        setFriendMessage("Exploding Chess is not ready. Reload the page and try again.", true);
+        return;
+      }
+      setFriendMessage(`Opening an Exploding Chess room for ${invitees[0]}…`);
+      try {
+        window.ChaosChessApp.hostForFriends(invitees);
+      } catch (error) {
+        setFriendMessage(`Could not create the chess room: ${error.message}`, true);
+        renderSavedFriends();
+      }
+      return;
+    }
+    if (gameType === "four-chess") {
+      const botCount = Number($("#friend-game-bots").value);
+      if (!invitees.length || invitees.length > 3 || 1 + invitees.length + botCount !== 4) {
+        setFriendMessage("Four-Player Chess needs exactly four seats. Choose up to three friends and fill the other seats with bots.", true);
+        return;
+      }
+      if (!window.FourChessApp || typeof window.FourChessApp.hostForFriends !== "function") {
+        setFriendMessage("Four-Player Chess is not ready. Reload the page and try again.", true);
+        return;
+      }
+      setFriendMessage(`Opening a four-player room for ${invitees.length} friend${invitees.length === 1 ? "" : "s"} and ${botCount} bot${botCount === 1 ? "" : "s"}…`);
+      try {
+        window.FourChessApp.hostForFriends(invitees, botCount);
+      } catch (error) {
+        setFriendMessage(`Could not create the Four-Player Chess room: ${error.message}`, true);
+        renderSavedFriends();
+      }
+      return;
+    }
     if (peer || game) {
       setFriendMessage("Leave your current room or game before creating a friend room.", true);
       return;
     }
 
-    const invitees = [...selectedFriendInvites];
     const botCount = Number($("#friend-game-bots").value);
     if (!invitees.length) {
       setFriendMessage("Select at least one friend to invite.", true);
@@ -596,8 +708,22 @@
       if (error) throw error;
       await refreshPlayRequests();
       if (status === "accepted") {
-        roomInput.value = button.dataset.roomCode;
-        joinRoom();
+        if (button.dataset.gameType === "chess") {
+          if (!window.ChaosChessApp || typeof window.ChaosChessApp.joinRoom !== "function") {
+            throw new Error("Exploding Chess is not ready. Reload the page and try again.");
+          }
+          window.ChaosChessApp.joinRoom(button.dataset.roomCode);
+        } else if (button.dataset.gameType === "four-chess") {
+          if (!window.FourChessApp || typeof window.FourChessApp.joinRoom !== "function") {
+            throw new Error("Four-Player Chess is not ready. Reload the page and try again.");
+          }
+          window.FourChessApp.joinRoom(button.dataset.roomCode);
+        } else if (button.dataset.gameType === "cards") {
+          roomInput.value = button.dataset.roomCode;
+          joinRoom();
+        } else {
+          throw new Error("This play request has an unsupported game invite.");
+        }
       } else {
         setFriendMessage("Play request declined.");
       }
@@ -619,6 +745,7 @@
 
   function showLoginScreen() {
     hideChessScreen();
+    hideFourChessScreen();
     window.scrollTo(0, 0);
     loginScreen.classList.remove("hidden");
     gamesScreen.classList.add("hidden");
@@ -645,6 +772,7 @@
 
   function showGame() {
     hideChessScreen();
+    hideFourChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -659,6 +787,7 @@
 
   function showCardLobby() {
     hideChessScreen();
+    hideFourChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -673,6 +802,7 @@
 
   function showGameLibrary() {
     hideChessScreen();
+    hideFourChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -688,6 +818,12 @@
   function hideChessScreen() {
     if (chessScreen) chessScreen.classList.add("hidden");
     if (window.ChaosChessApp) window.ChaosChessApp.stop();
+  }
+
+  function hideFourChessScreen() {
+    const screen = $("#four-chess-screen");
+    if (screen) screen.classList.add("hidden");
+    if (window.FourChessApp) window.FourChessApp.stop();
   }
 
   function signOut() {
@@ -1409,6 +1545,12 @@
   $("#friend-search-result").addEventListener("click", handleFriendAction);
   $("#friend-list").addEventListener("click", handleFriendAction);
   $("#create-friend-game").addEventListener("click", createFriendGame);
+  $("#friend-game-type").addEventListener("change", () => {
+    if ($("#friend-game-type").value === "four-chess") {
+      $("#friend-game-bots").value = String(Math.max(0, 3 - selectedFriendInvites.size));
+    }
+    renderSavedFriends();
+  });
   $("#friend-game-bots").addEventListener("change", renderSavedFriends);
   $("#play-requests").addEventListener("click", handlePlayRequestAction);
   $("#auto-draw").checked = autoDrawEnabled;
