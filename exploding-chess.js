@@ -87,11 +87,11 @@
     return true;
   }
 
-  function canReach(state, from, to, captureOnly) {
+  function canReach(state, from, to, captureOnly, allowKingTarget) {
     const piece = state.board[from.row][from.col];
     const target = state.board[to.row][to.col];
     if (!piece || !inside(to.row, to.col) || (target && target.color === piece.color)) return false;
-    if (target && target.type === "king") return false;
+    if (target && target.type === "king" && !allowKingTarget) return false;
 
     const rowDelta = to.row - from.row;
     const colDelta = to.col - from.col;
@@ -137,7 +137,7 @@
     return Math.max(Math.abs(square.row - center.row), Math.abs(square.col - center.col)) <= 1;
   }
 
-  function isAtomicCheck(state, color) {
+  function isBlastCheck(state, color) {
     const king = locateKing(state, color);
     if (!king) return true;
     const attackerColor = color === "white" ? "black" : "white";
@@ -159,6 +159,25 @@
       }
     }
     return false;
+  }
+
+  function isStandardCheck(state, color) {
+    const king = locateKing(state, color);
+    if (!king) return true;
+    const attackerColor = color === "white" ? "black" : "white";
+
+    for (let row = 0; row < 8; row += 1) {
+      for (let col = 0; col < 8; col += 1) {
+        const piece = state.board[row][col];
+        if (piece && piece.color === attackerColor &&
+          canReach(state, { row, col }, king, true, true)) return true;
+      }
+    }
+    return false;
+  }
+
+  function isAtomicCheck(state, color) {
+    return isStandardCheck(state, color) || isBlastCheck(state, color);
   }
 
   function applyMoveToCopy(state, from, to, promotion) {

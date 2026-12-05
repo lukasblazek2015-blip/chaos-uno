@@ -124,6 +124,28 @@ test("a king in atomic check must leave the blast radius", () => {
   assert.equal(isAtomicCheck(escape, "white"), false);
 });
 
+test("standard attacks check the king, and checkmate ends the game", () => {
+  const check = emptyGame([
+    ["e1", "white", "king"],
+    ["a8", "black", "king"],
+    ["e8", "black", "rook"]
+  ]);
+  assert.equal(isAtomicCheck(check, "white"), true);
+  assert.equal(getLegalMoves(check, "e1").includes("e2"), false);
+  assert.equal(getLegalMoves(check, "e1").includes("d1"), true);
+
+  const mate = emptyGame([
+    ["h1", "white", "king"],
+    ["h8", "black", "king"],
+    ["g3", "black", "queen"],
+    ["g8", "black", "rook"]
+  ], "black");
+  const finished = applyMove(mate, "g3", "g2");
+  assert.equal(finished.status, "finished");
+  assert.equal(finished.winner, "black");
+  assert.equal(finished.endReason, "checkmate");
+});
+
 test("promotes a pawn to a queen and never permits a direct king capture", () => {
   const promotion = emptyGame([
     ["e1", "white", "king"],

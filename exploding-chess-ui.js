@@ -289,7 +289,7 @@
         ? `${game.players[game.winner]} wins by ${game.endReason === "explosion" ? "exploding the king" : "checkmate"}.`
         : "Stalemate — the match is a draw.";
     } else if (role === "bot" && checkedColor === myColor) {
-      $("#chess-status").textContent = "Atomic threat! Your king is in blast range — move to safety.";
+      $("#chess-status").textContent = "Check! Your king is threatened — make a legal escape.";
     } else if (role === "bot" && checkedColor) {
       $("#chess-status").textContent = "Atomic Bot's king is threatened and it is finding a safe move…";
     } else if (role === "bot") {
@@ -298,7 +298,7 @@
       $("#chess-status").textContent = "Your friend disconnected. Leave the game to start over.";
     } else if (checkedColor) {
       const kingName = checkedColor === myColor ? "Your king" : `${game.players[checkedColor]}'s king`;
-      $("#chess-status").textContent = `${kingName} is in atomic check — move to safety or remove the threat.`;
+      $("#chess-status").textContent = `${kingName} is in check — make a legal escape or remove the threat.`;
     } else {
       $("#chess-status").textContent = game.turn === myColor
         ? `Your move (${game.turn}).`
@@ -357,7 +357,7 @@
         if (game.lastMove && game.lastMove.capture && square === game.lastMove.to) classes.push("blast-center");
       }
       const pieceLabel = piece
-        ? `${piece.color} ${piece.type}${piece.type === "king" && piece.color === checkedColor ? ", in atomic check" : ""}`
+        ? `${piece.color} ${piece.type}${piece.type === "king" && piece.color === checkedColor ? ", in check" : ""}`
         : "empty";
       const figure = piece
         ? `<span class="piece-token ${piece.color}-piece ${piece.type}-piece" aria-hidden="true"><svg class="piece-figure" viewBox="0 0 48 48" focusable="false">${PIECE_ART[piece.type]}</svg></span>`
