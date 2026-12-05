@@ -246,16 +246,77 @@
   }
 
   function getAllLegalMoves(state, color) {
+    return getLegalMoveList(state, color).map((move) => move.to);
+  }
+
+  function getLegalMoveList(state, color) {
     const moves = [];
+    if (!COLORS.includes(color) || state.status !== "playing") return moves;
+    const turnState = state.turn === color ? state : { ...state, turn: color };
     for (let row = 0; row < 8; row += 1) {
       for (let col = 0; col < 8; col += 1) {
         const piece = state.board[row][col];
         if (piece && piece.color === color) {
-          moves.push(...getLegalMoves({ ...state, turn: color }, toSquare(row, col)));
+          const from = toSquare(row, col);
+          getLegalMoves(turnState, from).forEach((to) => moves.push({ from, to }));
         }
       }
     }
     return moves;
+  }
+
+  function chooseBotMove(state, random) {
+    if (!state || state.status !== "playing") return null;
+    const color = state.turn;
+    const opponent = color === "white" ? "black" : "white";
+    const moves = getLegalMoveList(state, color);
+    if (!moves.length) return null;
+    const rng = random || Math.random;
+    const values = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 1000 };
+    let bestMove = null;
+    let bestScore = -Infinity;
+
+    moves.forEach((move) => {
+      const piece = pieceAt(state, move.from);
+      const destination = parseSquare(move.to);
+      const source = parseSquare(move.from);
+      const isCapture = Boolean(pieceAt(state, move.to) || (
+        piece.type === "pawn" && source.col !== destination.col &&
+        state.enPassant && state.enPassant.row === destination.row &&
+        state.enPassant.col === destination.col
+      ));
+      const next = applyMoveToCopy(state, source, destination, "queen");
+      let score = (rng() - 0.5) * 0.2;
+
+      if (!locateKing(next, opponent)) score += 100000;
+      if (!locateKing(next, color)) score -= 100000;
+
+      if (isCapture) {
+        for (let row = Math.max(0, destination.row - 1); row <= Math.min(7, destination.row + 1); row += 1) {
+          for (let col = Math.max(0, destination.col - 1); col <= Math.min(7, destination.col + 1); col += 1) {
+            const victim = state.board[row][col];
+            if (!victim) continue;
+            const isCenter = row === destination.row && col === destination.col;
+            const isMover = row === source.row && col === source.col;
+            if (!isCenter && !isMover && victim.type === "pawn") continue;
+            score += victim.color === color ? -values[victim.type] : values[victim.type];
+          }
+        }
+      } else {
+        if (destination.row >= 2 && destination.row <= 5 && destination.col >= 2 && destination.col <= 5) score += 0.4;
+        if ((piece.type === "knight" || piece.type === "bishop") && source.row === (color === "white" ? 7 : 0)) score += 0.3;
+        if (piece.type === "pawn" && (destination.row === 0 || destination.row === 7)) score += 8;
+      }
+      if (isAtomicCheck(next, opponent)) {
+        score += 2;
+        if (getLegalMoveList({ ...next, turn: opponent }, opponent).length === 0) score += 10000;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMove = move;
+      }
+    });
+    return bestMove;
   }
 
   function applyMove(state, fromSquare, toSquareName, promotion) {
@@ -300,6 +361,7 @@
     COLORS,
     TYPES,
     applyMove,
+    chooseBotMove,
     createGame,
     getAllLegalMoves,
     getLegalMoves,

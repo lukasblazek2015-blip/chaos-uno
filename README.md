@@ -21,7 +21,7 @@ Rooms use PeerJS for connection signaling and send game moves directly between t
 
 ## Exploding Chess
 
-Exploding Chess is an online two-player Atomic Chess variant. Host a room and share its invite link, or join a friend's room code. It uses standard piece movement, castling, and en passant; pawns automatically promote to queens. On a capture, the captured piece and the capturing piece are destroyed, along with adjacent non-pawns. Nearby pawns survive. Win by blasting the opposing king or by atomic checkmate; stalemate is a draw. Captures that would blast your own king are not allowed.
+Exploding Chess is an Atomic Chess variant. Play solo against the Atomic Bot, host an online room and share its invite link, or join a friend's room code. The bot chooses legal moves, looks for winning blasts, and avoids captures that would destroy its own king. Chess uses standard piece movement, castling, and en passant; pawns automatically promote to queens. On a capture, the captured piece and the capturing piece are destroyed, along with adjacent non-pawns. Nearby pawns survive. Win by blasting the opposing king or by atomic checkmate; stalemate is a draw. Captures that would blast your own king are not allowed.
 
 ## Username profiles
 

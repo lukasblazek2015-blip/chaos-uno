@@ -11,6 +11,7 @@
   let selectedSquare = null;
   let legalTargets = [];
   let pendingMove = false;
+  let botTimer = null;
   let openingInvite = false;
 
   const PIECE_GLYPHS = {
@@ -65,6 +66,8 @@
     selectedSquare = null;
     legalTargets = [];
     pendingMove = false;
+    clearTimeout(botTimer);
+    botTimer = null;
     if (previousConnection) previousConnection.close();
     if (previousPeer) previousPeer.destroy();
     $("#chess-room-share").classList.add("hidden");
@@ -107,6 +110,32 @@
     $("#chess-match").classList.remove("hidden");
     render();
     if (connection && connection.open) connection.send({ type: "state", game });
+  }
+
+  function startBotGame() {
+    if (!window.ChaosClub.isSignedIn) {
+      setLobbyStatus("Sign in to play against the bot.", true);
+      return;
+    }
+    resetRoom();
+    role = "bot";
+    game = ExplodingChess.createGame(profileName(), "Atomic Bot");
+    $("#chess-lobby").classList.add("hidden");
+    $("#chess-match").classList.remove("hidden");
+    render();
+  }
+
+  function playBotTurn() {
+    botTimer = null;
+    if (!game || role !== "bot" || game.status !== "playing" || game.turn !== "black") return;
+    try {
+      const move = ExplodingChess.chooseBotMove(game);
+      if (!move) return;
+      game = ExplodingChess.applyMove(game, move.from, move.to);
+      render();
+    } catch (error) {
+      $("#chess-status").textContent = `The bot could not move: ${error.message}`;
+    }
   }
 
   function isValidGameState(candidate) {
@@ -246,6 +275,8 @@
       $("#chess-status").textContent = game.winner
         ? `${game.players[game.winner]} wins by ${game.endReason === "explosion" ? "exploding the king" : "checkmate"}.`
         : "Stalemate — the match is a draw.";
+    } else if (role === "bot") {
+      $("#chess-status").textContent = game.turn === myColor ? "Your move (White)." : "Atomic Bot is thinking…";
     } else if (!connection || !connection.open) {
       $("#chess-status").textContent = "Your friend disconnected. Leave the game to start over.";
     } else {
@@ -258,8 +289,8 @@
     if (game.lastMove) {
       $("#chess-last-move").textContent = `${game.lastMove.capture ? "Blast" : "Move"}: ${game.lastMove.from} → ${game.lastMove.to}`;
     }
-    const canMove = Boolean(game.status === "playing" && game.turn === myColor &&
-      connection && connection.open && !pendingMove);
+    const canMove = Boolean(game.status === "playing" && game.turn === myColor && !pendingMove &&
+      (role === "bot" || (connection && connection.open)));
     const targetSet = new Set(legalTargets);
     const rowOrder = Array.from({ length: 8 }, (_, index) => myColor === "black" ? 7 - index : index);
     const colOrder = Array.from({ length: 8 }, (_, index) => myColor === "black" ? 7 - index : index);
@@ -290,6 +321,18 @@
       } catch (error) {
         setLobbyStatus(`Move rejected: ${error.message}`, true);
       }
+    } else if (role === "bot") {
+      try {
+        game = ExplodingChess.applyMove(game, from, to);
+        selectedSquare = null;
+        legalTargets = [];
+        render();
+        if (game.status === "playing" && game.turn === "black") {
+          botTimer = setTimeout(playBotTurn, 450);
+        }
+      } catch (error) {
+        $("#chess-status").textContent = `Move rejected: ${error.message}`;
+      }
     } else if (role === "guest" && connection && connection.open) {
       selectedSquare = null;
       legalTargets = [];
@@ -300,7 +343,8 @@
   }
 
   function selectSquare(square) {
-    if (!game || pendingMove || game.status !== "playing" || game.turn !== localColor() || !connection || !connection.open) return;
+    if (!game || pendingMove || game.status !== "playing" || game.turn !== localColor() ||
+      (role !== "bot" && (!connection || !connection.open))) return;
     const piece = ExplodingChess.pieceAt(game, square);
     if (selectedSquare && legalTargets.includes(square)) {
       requestMove(selectedSquare, square);
@@ -340,6 +384,7 @@
     setLobbyStatus("A room starts when your friend joins.");
   });
   $("#back-from-chess").addEventListener("click", leaveToLibrary);
+  $("#play-chess-bot").addEventListener("click", startBotGame);
   $("#host-chess").addEventListener("click", hostGame);
   $("#join-chess").addEventListener("click", () => joinGame());
   $("#chess-room-code").addEventListener("keydown", (event) => {

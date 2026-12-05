@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   applyMove,
+  chooseBotMove,
   createGame,
   getAllLegalMoves,
   getLegalMoves,
@@ -146,4 +147,23 @@ test("alternates legal turns throughout a sequence of moves", () => {
     plies += 1;
   }
   assert.ok(plies >= 8);
+});
+
+test("the bot chooses legal moves and takes a winning king blast", () => {
+  const game = emptyGame([
+    ["h8", "black", "king"],
+    ["b5", "white", "king"],
+    ["a8", "black", "rook"],
+    ["a4", "white", "rook"]
+  ], "black");
+  const move = chooseBotMove(game, () => 0.5);
+  assert.equal(move.from, "a8");
+  assert.equal(move.to, "a4");
+  const result = applyMove(game, move.from, move.to);
+  assert.equal(result.winner, "black");
+
+  const opening = createGame("White", "Black");
+  opening.turn = "black";
+  const reply = chooseBotMove(opening, () => 0.5);
+  assert.ok(getLegalMoves(opening, reply.from).includes(reply.to));
 });
