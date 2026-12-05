@@ -1,10 +1,10 @@
 # Chaos Club
 
-Chaos Club is an original, mobile-friendly card game for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards. Empty your hand to claim first place; the game continues until everyone is ranked. Finished players spectate and can see the remaining hands.
+Chaos Club is a mobile-friendly game library. Choose a game from the home screen; **Chaos Cards** is the first game, an original card battle for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards. Empty your hand to claim first place; the game continues until everyone is ranked. Finished players spectate and can see the remaining hands.
 
 ## Play locally
 
-Open `index.html` in a modern browser with an internet connection. PeerJS is loaded from a CDN for online room connections.
+Open `index.html` in a modern browser with an internet connection. Choose **Chaos Cards** from the game library to open its lobby. PeerJS is loaded from a CDN for online room connections.
 
 ## Publish with GitHub Pages
 

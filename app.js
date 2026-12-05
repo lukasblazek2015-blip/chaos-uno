@@ -2,6 +2,7 @@
   "use strict";
 
   const $ = (selector) => document.querySelector(selector);
+  const gamesScreen = $("#games-screen");
   const homeScreen = $("#home-screen");
   const gameScreen = $("#game-screen");
   const nameInput = $("#player-name");
@@ -573,13 +574,24 @@
   }
 
   function showGame() {
+    window.scrollTo(0, 0);
+    gamesScreen.classList.add("hidden");
     homeScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
   }
 
-  function showHome() {
+  function showCardLobby() {
+    window.scrollTo(0, 0);
     gameScreen.classList.add("hidden");
+    gamesScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
+  }
+
+  function showGameLibrary() {
+    window.scrollTo(0, 0);
+    gameScreen.classList.add("hidden");
+    homeScreen.classList.add("hidden");
+    gamesScreen.classList.remove("hidden");
   }
 
   function fail(message) {
@@ -595,7 +607,7 @@
     connection = null;
     connections.clear();
     game = null;
-    showHome();
+    showCardLobby();
   }
 
   function initPeer() {
@@ -1255,9 +1267,11 @@
     $("#room-strip").classList.remove("hidden");
     $("#copy-room").textContent = "Copy invite link";
     setMessage("");
-    showHome();
+    showCardLobby();
   }
 
+  $("#open-card-game").addEventListener("click", showCardLobby);
+  $("#back-to-games").addEventListener("click", showGameLibrary);
   $("#create-room").addEventListener("click", startHosting);
   $("#save-profile").addEventListener("click", loadOrCreateProfile);
   $("#set-profile-password").addEventListener("click", setProfilePassword);
@@ -1330,6 +1344,7 @@
   if (joinParameter) {
     roomInput.value = joinParameter;
     setMessage("Your friend invited you to a room. Add your name and tap Join.");
+    showCardLobby();
   }
   updateHighScore();
   refreshHall();
