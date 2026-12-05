@@ -21,7 +21,7 @@ Rooms use PeerJS for connection signaling and send game moves directly between t
 
 ## Username profiles
 
-The app uses the `chaos-games` Supabase project to store usernames and placement counts. In Supabase, open **SQL Editor** and run [`supabase/schema.sql`](./supabase/schema.sql) (run it again on existing projects to add placement columns). This enables the Hall of Chaos leaderboard, which lists first- through fourth-place finishes. To enable friends and play requests, also run [`supabase/friends.sql`](./supabase/friends.sql). Then open the game and use **Load / create** beside your username. The profile loads on other devices when you enter the same username.
+The app uses the `chaos-games` Supabase project to store usernames and placement counts. The Hall of Chaos is public to view without an account or password. In Supabase, open **SQL Editor** and run [`supabase/schema.sql`](./supabase/schema.sql) (run it again on existing projects to add placement columns). This enables the Hall of Chaos leaderboard, which lists first- through fourth-place finishes. To enable friends and play requests, also run [`supabase/friends.sql`](./supabase/friends.sql). Then open the game and use **Load / create** beside your username to save your own results online. The profile loads on other devices when you enter the same username.
 
 Profiles are intentionally password-free and public: anyone can view, claim, or change any username and placement counts. Do not use a real name or store private information. The browser uses a publishable API key; never put a Supabase secret or service-role key in the site.
 
