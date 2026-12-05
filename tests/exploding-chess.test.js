@@ -111,6 +111,19 @@ test("atomic check means a legal capture could blast a nearby king", () => {
   assert.equal(isAtomicCheck(game, "black"), false);
 });
 
+test("a king in atomic check must leave the blast radius", () => {
+  const game = emptyGame([
+    ["e4", "white", "king"],
+    ["h8", "black", "king"],
+    ["d4", "white", "pawn"],
+    ["d8", "black", "rook"]
+  ]);
+  assert.equal(isAtomicCheck(game, "white"), true);
+  assert.ok(getLegalMoves(game, "e4").includes("f4"));
+  const escape = applyMove(game, "e4", "f4");
+  assert.equal(isAtomicCheck(escape, "white"), false);
+});
+
 test("promotes a pawn to a queen and never permits a direct king capture", () => {
   const promotion = emptyGame([
     ["e1", "white", "king"],

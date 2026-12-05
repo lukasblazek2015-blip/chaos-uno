@@ -130,9 +130,12 @@ button { cursor: pointer; }
 .chess-square.legal-square:not(.occupied-square) { background-image: radial-gradient(circle, #d8ee8a99 0 18%, transparent 20%); }
 .chess-square.legal-square.occupied-square { box-shadow: inset 0 0 0 3px #ff5f43; }
 .chess-square.last-square { box-shadow: inset 0 0 0 2px #dce978aa; }
+.chess-square.animating-square { z-index: 4; }
 .chess-square.blast-square { z-index: 1; background-image: radial-gradient(circle, #f3ffff 0 8%, #a4fbff 22%, #34dce7 48%, transparent 78%); box-shadow: inset 0 0 0 2px #8dfaffcc, inset 0 0 22px #29d9e8cc, 0 0 9px #88faffaa; animation: chess-blast .7s ease-out; }
+.chess-square.king-threatened { z-index: 2; box-shadow: inset 0 0 0 3px #ffe16b, 0 0 16px #f4d15b99; animation: king-threat .8s ease-in-out infinite alternate; }
 .blast-flash { position: absolute; z-index: 3; inset: 3%; background: repeating-conic-gradient(#f5ffff 0 4deg, #72f3ff 4deg 8deg, transparent 8deg 20deg); clip-path: polygon(50% 0, 58% 22%, 80% 6%, 71% 34%, 100% 30%, 78% 49%, 100% 59%, 71% 64%, 88% 94%, 58% 76%, 50% 100%, 42% 76%, 12% 94%, 29% 64%, 0 59%, 22% 49%, 0 30%, 29% 34%, 20% 6%, 42% 22%); filter: drop-shadow(0 0 8px #68efff); opacity: 0; pointer-events: none; animation: blast-flash .7s ease-out forwards; }
 .piece-token { z-index: 1; display: grid; width: 76%; height: 76%; place-items: center; border: 1px solid #fff9; border-radius: 28% 28% 36% 36%; box-shadow: 0 3px 8px #111b, inset 0 1px 2px #fff8; }
+.piece-token.moving-piece { animation: chess-piece-move .28s cubic-bezier(.2,.75,.3,1) both; }
 .white-piece { background: radial-gradient(circle at 35% 20%, #fff8dc, #d5b875 62%, #906d3e); color: #402d20; }
 .black-piece { border-color: #7ee8e577; background: radial-gradient(circle at 35% 20%, #566b70, #25383b 62%, #11191d); color: #d3f7ea; }
 .piece-figure { display: block; width: 78%; height: 78%; overflow: visible; fill: currentColor; filter: drop-shadow(0 1px 1px #0008); }
@@ -146,6 +149,8 @@ button { cursor: pointer; }
 .chess-side-panel .chess-last-move { margin-top: -7px; color: var(--ink); font-family: "DM Mono", monospace; font-size: 11px; }
 @keyframes chess-blast { 0% { opacity: .4; transform: scale(.65); } 24% { opacity: 1; } 100% { opacity: .78; transform: scale(1); } }
 @keyframes blast-flash { 0% { opacity: 0; transform: scale(.12) rotate(-18deg); } 22% { opacity: 1; } 100% { opacity: .18; transform: scale(.85) rotate(12deg); } }
+@keyframes king-threat { from { box-shadow: inset 0 0 0 2px #ffe16b88, 0 0 5px #f4d15b55; } to { box-shadow: inset 0 0 0 4px #ffe16b, 0 0 16px #f4d15bcc; } }
+@keyframes chess-piece-move { from { transform: translate(var(--move-x), var(--move-y)) scale(.96); } to { transform: translate(0, 0) scale(1); } }
 .badge { border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; color: var(--muted); font-size: 10px; }
 .hero { display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; min-height: 480px; padding: 40px 0 35px; }
 .eyebrow { color: var(--coral); font-size: 11px; text-transform: uppercase; }

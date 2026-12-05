@@ -14,6 +14,7 @@
   let pendingMove = false;
   let botTimer = null;
   let openingInvite = false;
+  let lastAnimatedMoveKey = null;
 
   const PIECE_ART = {
     king: '<path d="M22 5h4v5h5v4h-5v4h-4v-4h-5v-4h5zM15 20h18l3 5H12zM14 28h20l3 9H11zM8 39h32v4H8z"/>',
@@ -73,6 +74,7 @@
     pendingMove = false;
     clearTimeout(botTimer);
     botTimer = null;
+    lastAnimatedMoveKey = null;
     if (previousConnection) previousConnection.close();
     if (previousPeer) previousPeer.destroy();
     $("#chess-room-share").classList.add("hidden");
@@ -279,14 +281,24 @@
     if (!game) return;
     const myColor = localColor();
     const turnName = game.players[game.turn];
+    const checkedColor = game.status === "playing" && ExplodingChess.isAtomicCheck(game, game.turn)
+      ? game.turn
+      : null;
     if (game.status === "finished") {
       $("#chess-status").textContent = game.winner
         ? `${game.players[game.winner]} wins by ${game.endReason === "explosion" ? "exploding the king" : "checkmate"}.`
         : "Stalemate — the match is a draw.";
+    } else if (role === "bot" && checkedColor === myColor) {
+      $("#chess-status").textContent = "Atomic threat! Your king is in blast range — move to safety.";
+    } else if (role === "bot" && checkedColor) {
+      $("#chess-status").textContent = "Atomic Bot's king is threatened and it is finding a safe move…";
     } else if (role === "bot") {
       $("#chess-status").textContent = game.turn === myColor ? "Your move (White)." : "Atomic Bot is thinking…";
     } else if (!connection || !connection.open) {
       $("#chess-status").textContent = "Your friend disconnected. Leave the game to start over.";
+    } else if (checkedColor) {
+      const kingName = checkedColor === myColor ? "Your king" : `${game.players[checkedColor]}'s king`;
+      $("#chess-status").textContent = `${kingName} is in atomic check — move to safety or remove the threat.`;
     } else {
       $("#chess-status").textContent = game.turn === myColor
         ? `Your move (${game.turn}).`
@@ -309,6 +321,28 @@
     const targetSet = new Set(legalTargets);
     const rowOrder = Array.from({ length: 8 }, (_, index) => myColor === "black" ? 7 - index : index);
     const colOrder = Array.from({ length: 8 }, (_, index) => myColor === "black" ? 7 - index : index);
+    const moveKey = game.lastMove ? `${game.lastMove.from}:${game.lastMove.to}:${game.lastMove.capture}` : null;
+    const moveAnimations = [];
+    if (moveKey && moveKey !== lastAnimatedMoveKey && !game.lastMove.capture) {
+      const from = ExplodingChess.parseSquare(game.lastMove.from);
+      const to = ExplodingChess.parseSquare(game.lastMove.to);
+      if (from && to) {
+        const fromSquare = ExplodingChess.toSquare(from.row, from.col);
+        const toSquare = ExplodingChess.toSquare(to.row, to.col);
+        const origin = boardElement.querySelector(`[data-square="${fromSquare}"] .piece-token`);
+        if (origin) {
+          moveAnimations.push({ from: fromSquare, to: toSquare, rect: origin.getBoundingClientRect() });
+          if (origin.classList.contains("king-piece") && Math.abs(to.col - from.col) === 2) {
+            const direction = Math.sign(to.col - from.col);
+            const rookFrom = ExplodingChess.toSquare(from.row, direction > 0 ? 7 : 0);
+            const rookTo = ExplodingChess.toSquare(from.row, to.col - direction);
+            const rook = boardElement.querySelector(`[data-square="${rookFrom}"] .piece-token`);
+            if (rook) moveAnimations.push({ from: rookFrom, to: rookTo, rect: rook.getBoundingClientRect() });
+          }
+        }
+      }
+    }
+    lastAnimatedMoveKey = moveKey;
     boardElement.innerHTML = rowOrder.map((rowIndex) => colOrder.map((colIndex) => {
       const piece = game.board[rowIndex][colIndex];
       const square = ExplodingChess.toSquare(rowIndex, colIndex);
@@ -317,11 +351,14 @@
       if (selectedSquare === square) classes.push("selected-square");
       if (targetSet.has(square)) classes.push("legal-square");
       if (game.lastMove && (square === game.lastMove.from || square === game.lastMove.to)) classes.push("last-square");
+      if (piece && piece.type === "king" && piece.color === checkedColor) classes.push("king-threatened");
       if (game.explosion.includes(square)) {
         classes.push("blast-square");
         if (game.lastMove && game.lastMove.capture && square === game.lastMove.to) classes.push("blast-center");
       }
-      const pieceLabel = piece ? `${piece.color} ${piece.type}` : "empty";
+      const pieceLabel = piece
+        ? `${piece.color} ${piece.type}${piece.type === "king" && piece.color === checkedColor ? ", in atomic check" : ""}`
+        : "empty";
       const figure = piece
         ? `<span class="piece-token ${piece.color}-piece ${piece.type}-piece" aria-hidden="true"><svg class="piece-figure" viewBox="0 0 48 48" focusable="false">${PIECE_ART[piece.type]}</svg></span>`
         : "";
@@ -332,6 +369,17 @@
       const rankLabel = colIndex === colOrder[0] ? String(8 - rowIndex) : "";
       return `<button type="button" class="${classes.join(" ")}" data-square="${square}" data-file="${fileLabel}" data-rank="${rankLabel}" role="gridcell" aria-label="${square}, ${pieceLabel}" aria-disabled="${!canMove}">${blastFlash}${figure}</button>`;
     }).join("")).join("");
+    moveAnimations.forEach((move) => {
+      const destination = boardElement.querySelector(`[data-square="${move.to}"] .piece-token`);
+      if (!destination) return;
+      const destinationRect = destination.getBoundingClientRect();
+      destination.style.setProperty("--move-x", `${move.rect.left - destinationRect.left}px`);
+      destination.style.setProperty("--move-y", `${move.rect.top - destinationRect.top}px`);
+      destination.classList.add("moving-piece");
+      const square = destination.closest(".chess-square");
+      square.classList.add("animating-square");
+      destination.addEventListener("animationend", () => square.classList.remove("animating-square"), { once: true });
+    });
   }
 
   function requestMove(from, to) {
