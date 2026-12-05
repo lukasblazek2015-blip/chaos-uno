@@ -4,6 +4,7 @@
   const $ = (selector) => document.querySelector(selector);
   const loginScreen = $("#login-screen");
   const gamesScreen = $("#games-screen");
+  const chessScreen = $("#chess-screen");
   const homeScreen = $("#home-screen");
   const gameScreen = $("#game-screen");
   const nameInput = $("#player-name");
@@ -617,6 +618,7 @@
   }
 
   function showLoginScreen() {
+    hideChessScreen();
     window.scrollTo(0, 0);
     loginScreen.classList.remove("hidden");
     gamesScreen.classList.add("hidden");
@@ -638,9 +640,11 @@
     } else {
       showGameLibrary();
     }
+    window.dispatchEvent(new Event("chaos-club:profile-ready"));
   }
 
   function showGame() {
+    hideChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -654,6 +658,7 @@
   }
 
   function showCardLobby() {
+    hideChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -667,6 +672,7 @@
   }
 
   function showGameLibrary() {
+    hideChessScreen();
     if (!activeProfile) {
       showLoginScreen();
       return;
@@ -677,6 +683,11 @@
     homeScreen.classList.add("hidden");
     gamesScreen.classList.remove("hidden");
     $("#manage-profile").classList.remove("hidden");
+  }
+
+  function hideChessScreen() {
+    if (chessScreen) chessScreen.classList.add("hidden");
+    if (window.ChaosChessApp) window.ChaosChessApp.stop();
   }
 
   function signOut() {

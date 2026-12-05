@@ -10,7 +10,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="game.js" defer></script>
+  <script src="exploding-chess.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="exploding-chess-ui.js" defer></script>
 </head>
 <body>
   <main class="page">
@@ -70,7 +72,7 @@
             <p class="eyebrow">THE GAME ROOM</p>
             <h2 id="game-library-title">Choose a game</h2>
           </div>
-          <span class="game-count">1 GAME READY</span>
+          <span class="game-count">2 GAMES READY</span>
         </div>
         <div class="game-library-grid">
           <button id="open-card-game" class="game-tile available-game" type="button" aria-label="Play Chaos Cards">
@@ -87,6 +89,20 @@
               <span class="tile-play">Choose game <span aria-hidden="true">→</span></span>
             </span>
           </button>
+          <button id="open-chess-game" class="game-tile available-game" type="button" aria-label="Play Exploding Chess">
+            <span class="chess-tile-art" aria-hidden="true">
+              <span class="chess-tile-piece chess-tile-king">♚</span>
+              <span class="chess-tile-piece chess-tile-pawn">♙</span>
+              <span class="chess-tile-blast">✹</span>
+            </span>
+            <span class="tile-content">
+              <span class="game-status-label">READY TO PLAY</span>
+              <strong class="tile-title">Exploding Chess</strong>
+              <span class="tile-description">Classic chess moves with a blast: captures clear nearby pieces. Protect your king.</span>
+              <span class="tile-tags"><span>ONLINE</span><span>2 PLAYERS</span></span>
+              <span class="tile-play">Choose game <span aria-hidden="true">→</span></span>
+            </span>
+          </button>
           <article class="game-tile coming-soon" aria-label="More games coming soon">
             <span class="coming-icon" aria-hidden="true">✧</span>
             <span class="tile-content">
@@ -95,6 +111,51 @@
               <span class="tile-description">New ways to cause friendly chaos will show up here.</span>
             </span>
           </article>
+        </div>
+      </section>
+    </section>
+
+    <section id="chess-screen" class="chess-screen hidden" aria-labelledby="chess-title">
+      <button id="back-from-chess" class="button button-quiet game-library-back" type="button">← All games</button>
+      <div class="chess-heading">
+        <p class="eyebrow">CHAOS CLUB · ATOMIC VARIANT</p>
+        <h1 id="chess-title">Exploding<br><span>Chess.</span></h1>
+        <p class="intro">Online chess for two. Captures blast the captured piece, the capturing piece, and nearby non-pawns. Be the last king standing.</p>
+      </div>
+      <section id="chess-lobby" class="chess-lobby" aria-label="Exploding Chess online room">
+        <h2>Play with a friend</h2>
+        <p>Host a room and share its invite, or enter your friend's room code.</p>
+        <div class="chess-room-actions">
+          <button id="host-chess" class="button button-primary" type="button">Host a game</button>
+          <div class="chess-join-row">
+            <input id="chess-room-code" class="text-input" maxlength="64" autocomplete="off" placeholder="Friend's room code" aria-label="Friend's chess room code">
+            <button id="join-chess" class="button button-secondary" type="button">Join</button>
+          </div>
+        </div>
+        <div id="chess-room-share" class="chess-room-share hidden">
+          <label class="field-label" for="chess-invite-link">ROOM INVITE LINK</label>
+          <div class="chess-join-row">
+            <input id="chess-invite-link" class="text-input" readonly aria-label="Chess room invite link">
+            <button id="copy-chess-invite" class="button button-secondary" type="button">Copy</button>
+          </div>
+        </div>
+        <p id="chess-lobby-status" class="profile-message" aria-live="polite">A room starts when your friend joins.</p>
+      </section>
+      <section id="chess-match" class="chess-match hidden" aria-label="Exploding Chess match">
+        <div class="chess-match-heading">
+          <div><p class="eyebrow">LIVE MATCH</p><h2><span id="chess-white-name">White</span> vs <span id="chess-black-name">Black</span></h2></div>
+          <button id="leave-chess" class="button button-quiet" type="button">Leave game</button>
+        </div>
+        <p id="chess-status" class="chess-status" aria-live="polite"></p>
+        <div class="chess-play-area">
+          <div id="chess-board" class="chess-board" role="grid" aria-label="Chess board"></div>
+          <aside class="chess-side-panel">
+            <p class="field-label">HOW TO WIN</p>
+            <p>Blast the rival king with a capture or trap it with no safe moves.</p>
+            <p class="field-label">THE BLAST</p>
+            <p>A capture removes its target, the capturing piece, and every adjacent non-pawn. Nearby pawns survive.</p>
+            <p id="chess-last-move" class="chess-last-move">Make the first move.</p>
+          </aside>
         </div>
       </section>
     </section>

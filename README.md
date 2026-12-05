@@ -1,10 +1,10 @@
 # Chaos Club
 
-Chaos Club is a mobile-friendly game library. Choose a game from the home screen; **Chaos Cards** is the first game, an original card battle for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards. Empty your hand to claim first place; the game continues until everyone is ranked. Finished players spectate and can see the remaining hands.
+Chaos Club is a mobile-friendly game library with **Chaos Cards** and **Exploding Chess**. Chaos Cards is an original card battle for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards. Empty your hand to claim first place; the game continues until everyone is ranked. Finished players spectate and can see the remaining hands.
 
 ## Play locally
 
-Open `index.html` in a modern browser with an internet connection. Choose **Chaos Cards** from the game library to open its lobby. PeerJS is loaded from a CDN for online room connections.
+Open `index.html` in a modern browser with an internet connection and choose a game. PeerJS is loaded from a CDN for online room connections.
 
 ## Publish with GitHub Pages
 
@@ -18,6 +18,10 @@ Choose how many people and bots should play before creating a room. To play alon
 In **Player settings**, you can enable automatic drawing when your hand has no playable cards. It is off by default and saved only in the current browser on the current device.
 
 Rooms use PeerJS for connection signaling and send game moves directly between the host and players. All players need an internet connection and a browser that supports WebRTC. Game results are kept on this device and placement totals are also saved online for signed-in profiles.
+
+## Exploding Chess
+
+Exploding Chess is an online two-player Atomic Chess variant. Host a room and share its invite link, or join a friend's room code. It uses standard piece movement, castling, and en passant; pawns automatically promote to queens. On a capture, the captured piece and the capturing piece are destroyed, along with adjacent non-pawns. Nearby pawns survive. Win by blasting the opposing king or by atomic checkmate; stalemate is a draw. Captures that would blast your own king are not allowed.
 
 ## Username profiles
 
@@ -42,5 +46,5 @@ Friend links and play requests are public database records, not identity-verifie
 With Node.js installed, run:
 
 ```sh
-node --test tests/game.test.js
+node --test tests/game.test.js tests/exploding-chess.test.js
 ```
