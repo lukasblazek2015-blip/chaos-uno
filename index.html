@@ -121,10 +121,15 @@
         <div><span class="rule-number">03</span><p>Stop and reverse steal a turn. +2 and +4 make your friend draw extra; wild cards pick a color.</p></div>
       </section>
       <section class="score-panel">
-        <div><p class="eyebrow">PLAYER RECORD</p><h2>Hall of chaos</h2></div>
-        <div id="high-score" class="high-score">No wins yet. Time to make history.</div>
+        <div><p class="eyebrow">ONLINE RANKINGS</p><h2>Hall of chaos</h2></div>
+        <div class="hall-content">
+          <div id="high-score" class="high-score">No wins yet. Time to make history.</div>
+          <div id="hall-board" class="hall-board" aria-live="polite">
+            <p class="hall-message">Loading the leaderboard…</p>
+          </div>
+        </div>
       </section>
-      <p class="fine-print">Connect a username to save its win count online. Room play uses a peer-to-peer connection.</p>
+      <p class="fine-print">Connect a username to save your placements online. Room play uses a peer-to-peer connection.</p>
     </section>
 
     <section id="game-screen" class="game-screen hidden" aria-live="polite">

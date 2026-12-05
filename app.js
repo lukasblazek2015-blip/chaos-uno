@@ -707,7 +707,7 @@
           $("#lobby-panel").classList.add("hidden");
           $("#table").classList.remove("hidden");
           render();
-          recordWin(game);
+          recordPlacement(game);
         }
       });
       connection.on("close", () => {
@@ -762,7 +762,7 @@
       else throw new Error("Unknown move.");
       render();
       sendState();
-      recordWin(game);
+      recordPlacement(game);
     } catch (error) {
       if (playerId === localPlayerId) $("#game-status").textContent = error.message;
     }
@@ -979,43 +979,106 @@
     }
   }
 
-  function recordWin(state) {
-    const firstPlaceId = state && Array.isArray(state.finishOrder) ? state.finishOrder[0] : state?.winnerId;
-    if (!state || firstPlaceId !== localPlayerId || recordedGames.includes(state.id)) return;
+  function recordPlacement(state) {
+    if (!state || !Array.isArray(state.finishOrder) || !state.id) return;
+    const place = state.finishOrder.indexOf(localPlayerId) + 1;
+    if (!place || place > 4 || recordedGames.includes(state.id)) return;
     recordedGames.push(state.id);
     localStorage.setItem("chaos-club-recorded", JSON.stringify(recordedGames.slice(-100)));
     const score = readStore("chaos-club-score", { wins: 0 });
-    score.wins += 1;
+    const placeNames = ["first", "second", "third", "fourth"];
+    score.places = score.places || {};
+    score.places[placeNames[place - 1]] = (Number(score.places[placeNames[place - 1]]) || 0) + 1;
+    if (place === 1) score.wins = (Number(score.wins) || 0) + 1;
     score.name = playerName();
     localStorage.setItem("chaos-club-score", JSON.stringify(score));
     updateHighScore();
-    if (activeProfile) saveProfileWin(activeProfile);
+    if (activeProfile) saveProfilePlacement(activeProfile, place);
   }
 
-  async function saveProfileWin(profile) {
+  async function saveProfilePlacement(profile, place) {
+    const columns = ["wins", "second_places", "third_places", "fourth_places"];
+    const column = columns[place - 1];
+    if (!column) return;
+    try {
+      const current = await profileClient
+        .from("player_profiles")
+        .select("username,wins,second_places,third_places,fourth_places")
+        .eq("username", profile.username)
+        .single();
+      if (current.error) throw current.error;
+      const result = await profileClient
+        .from("player_profiles")
+        .update({
+          [column]: (Number(current.data[column]) || 0) + 1,
+          updated_at: new Date().toISOString()
+        })
+        .eq("username", profile.username)
+        .select("username,wins,second_places,third_places,fourth_places")
+        .single();
+      if (result.error) throw result.error;
+      if (activeProfile !== profile) return;
+      activeProfile = result.data;
+      updateHighScore();
+      setProfileMessage(`${ordinalPlace(place)} place saved online for ${activeProfile.username}. Anyone can access this profile.`);
+      await refreshHall();
+    } catch (error) {
+      if (activeProfile === profile) {
+        setProfileMessage(`Your ${ordinalPlace(place)}-place result is saved on this device, but online saving failed: ${error.message}`, true);
+      }
+    }
+  }
+
+  async function refreshHall() {
+    const board = $("#hall-board");
     try {
       const { data, error } = await profileClient
         .from("player_profiles")
-        .update({ wins: profile.wins + 1, updated_at: new Date().toISOString() })
-        .eq("username", profile.username)
-        .select("username,wins")
-        .single();
-      if (activeProfile !== profile) return;
+        .select("username,wins,second_places,third_places,fourth_places")
+        .order("wins", { ascending: false })
+        .order("second_places", { ascending: false })
+        .order("third_places", { ascending: false })
+        .order("fourth_places", { ascending: false })
+        .limit(10);
       if (error) throw error;
-      activeProfile = data;
-      updateHighScore();
-      setProfileMessage(`Win saved online for ${activeProfile.username}. Anyone can access this profile.`);
-      if (game && game.status === "finished") {
-        $("#game-status").textContent = `Win saved online for ${activeProfile.username}.`;
-      }
+      renderHall(data || [], true);
     } catch (error) {
-      if (activeProfile === profile) {
-        setProfileMessage(`Your win saved on this device, but online saving failed: ${error.message}`, true);
-        if (game && game.status === "finished") {
-          $("#game-status").textContent = `Win saved on this device, but online saving failed: ${error.message}`;
+      const needsSchemaUpdate = error.code === "42703" || error.code === "PGRST204";
+      if (needsSchemaUpdate) {
+        try {
+          const { data, error: legacyError } = await profileClient
+            .from("player_profiles")
+            .select("username,wins")
+            .order("wins", { ascending: false })
+            .limit(10);
+          if (legacyError) throw legacyError;
+          renderHall(data || [], false);
+          return;
+        } catch (fallbackError) {
+          board.innerHTML = `<p class="hall-message">Leaderboard could not load: ${escapeHtml(fallbackError.message)}</p>`;
+          return;
         }
       }
+      board.innerHTML = `<p class="hall-message">Leaderboard could not load: ${escapeHtml(error.message)}</p>`;
     }
+  }
+
+  function renderHall(profiles, hasPlacementCounts) {
+    const board = $("#hall-board");
+    const rankedProfiles = profiles.filter((profile) =>
+      Number(profile.wins) > 0 || (hasPlacementCounts &&
+        ["second_places", "third_places", "fourth_places"]
+          .some((column) => Number(profile[column]) > 0))
+    );
+    const updateNotice = hasPlacementCounts ? "" :
+      '<p class="hall-message">Run supabase/schema.sql in Supabase SQL Editor to enable second-, third-, and fourth-place tracking.</p>';
+    if (!rankedProfiles.length) {
+      board.innerHTML = `${updateNotice}<p class="hall-message">No finishes recorded yet. Play a game to claim your place.</p>`;
+      return;
+    }
+    board.innerHTML = `${updateNotice}<div class="hall-row hall-labels" aria-hidden="true"><span>Player</span><span>1st</span><span>2nd</span><span>3rd</span><span>4th</span></div>${rankedProfiles.map((profile, index) =>
+      `<div class="hall-row${index === 0 ? " hall-leader" : ""}"><strong>${escapeHtml(profile.username)}</strong><span>${Number(profile.wins) || 0}</span><span>${hasPlacementCounts ? Number(profile.second_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.third_places) || 0 : "—"}</span><span>${hasPlacementCounts ? Number(profile.fourth_places) || 0 : "—"}</span></div>`
+    ).join("")}`;
   }
 
   function updateHighScore() {
@@ -1158,6 +1221,7 @@
     setMessage("Your friend invited you to a room. Add your name and tap Join.");
   }
   updateHighScore();
+  refreshHall();
   const savedUsername = readStore("chaos-club-profile", "");
   if (savedUsername) {
     nameInput.value = savedUsername;
