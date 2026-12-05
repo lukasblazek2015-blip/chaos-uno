@@ -27,7 +27,7 @@
         <div class="hero-copy">
           <p class="eyebrow">A tiny game for big drama</p>
           <h1>Play nice.<br><span>Or don't.</span></h1>
-          <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. First to empty your hand wins.</p>
+          <p class="intro">Match colors and numbers, then throw in a few delightfully chaotic special cards. Empty your hand to claim first place, then spectate while everyone else finishes.</p>
           <label class="field-label" for="player-name">USERNAME <span>(3–18 letters, numbers, or _)</span></label>
           <div class="profile-row">
             <input id="player-name" class="text-input" maxlength="18" autocomplete="username" placeholder="CaptainSnack">
@@ -116,7 +116,7 @@
         </div>
       </div>
       <section class="rules">
-        <div><span class="rule-number">01</span><p>Match the color or number. First to ditch every card wins.</p></div>
+        <div><span class="rule-number">01</span><p>Match the color or number. Empty your hand to claim a place, then watch the rest finish.</p></div>
         <div><span class="rule-number">02</span><p>Draw a card if you can't make a match. Keep the game moving.</p></div>
         <div><span class="rule-number">03</span><p>Stop and reverse steal a turn. +2 and +4 make your friend draw extra; wild cards pick a color.</p></div>
       </section>
@@ -134,6 +134,7 @@
       </div>
       <div id="room-strip" class="room-strip"><span>ROOM CODE</span><strong id="active-room-code">—</strong><button id="show-qr" class="copy-button">Show QR</button><button id="copy-room" class="copy-button">Copy invite link</button></div>
       <div id="game-status" class="game-status">Waiting for your friend…</div>
+      <section id="game-standings" class="game-standings hidden" aria-label="Game standings" aria-live="polite"></section>
       <div id="lobby-panel" class="lobby-panel hidden">
         <p>Waiting for <strong id="lobby-count">a friend</strong> to join</p>
         <div id="lobby-roster" class="lobby-roster"></div>

@@ -15,7 +15,8 @@ function fixedGame(cards, currentPlayer = 0) {
     currentPlayer,
     direction: 1,
     status: "playing",
-    winnerId: null
+    winnerId: null,
+    finishOrder: []
   };
 }
 
@@ -72,16 +73,63 @@ test("matches cards by color, face, or wild card", () => {
   assert.equal(isPlayable({ color: "wild", face: "wild4" }, game), true);
 });
 
-test("plays a matching card, advances the turn, and sets a win", () => {
+test("first place finishes their hand without ending the game", () => {
   const game = fixedGame([[{ id: "one", color: "blue", face: 5 }], []]);
   playCard(game, "a", "one");
-  assert.equal(game.status, "finished");
+  assert.equal(game.status, "playing");
   assert.equal(game.winnerId, "a");
+  assert.deepEqual(game.finishOrder, ["a"]);
+  assert.equal(game.currentPlayer, 1);
 
   const ongoing = fixedGame([[{ id: "one", color: "coral", face: 2 }, { id: "two", color: "green", face: 4 }], []]);
   playCard(ongoing, "a", "one");
   assert.equal(ongoing.currentPlayer, 1);
   assert.equal(ongoing.currentColor, "coral");
+});
+
+test("continues after first place, skips finished players, and records final placements", () => {
+  const game = {
+    id: "placements",
+    players: [
+      { id: "a", name: "A", hand: [{ id: "a-last", color: "coral", face: 2 }] },
+      { id: "b", name: "B", hand: [
+        { id: "b-skip", color: "coral", face: "skip" },
+        { id: "b-last", color: "coral", face: 2 }
+      ] },
+      { id: "c", name: "C", hand: [{ id: "c-last", color: "coral", face: 3 }] },
+      { id: "d", name: "D", hand: [{ id: "d-last", color: "coral", face: 5 }] }
+    ],
+    drawPile: [],
+    discardPile: [{ id: "top", color: "coral", face: 4 }],
+    currentColor: "coral",
+    currentPlayer: 0,
+    direction: 1,
+    status: "playing",
+    winnerId: null,
+    finishOrder: []
+  };
+
+  playCard(game, "a", "a-last");
+  assert.deepEqual(game.finishOrder, ["a"]);
+  assert.equal(game.status, "playing");
+  assert.equal(game.currentPlayer, 1);
+
+  playCard(game, "b", "b-skip");
+  assert.equal(game.currentPlayer, 3);
+
+  playCard(game, "d", "d-last");
+  assert.deepEqual(game.finishOrder, ["a", "d"]);
+  assert.equal(game.currentPlayer, 1);
+
+  playCard(game, "b", "b-last");
+  assert.deepEqual(game.finishOrder, ["a", "d", "b"]);
+  assert.equal(game.currentPlayer, 2);
+  assert.equal(game.status, "playing");
+
+  playCard(game, "c", "c-last");
+  assert.deepEqual(game.finishOrder, ["a", "d", "b", "c"]);
+  assert.equal(game.status, "finished");
+  assert.equal(game.winnerId, "a");
 });
 
 test("enforces turns and matching", () => {

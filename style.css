@@ -111,6 +111,12 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .game-status.your-turn { border-color: #ffce5399; background: linear-gradient(100deg, #ffce5326, #ffce5310); color: var(--yellow); box-shadow: 0 0 22px #ffce5322; font-size: 15px; }
 .game-status.waiting-turn { border-color: #66a8ff55; background: #66a8ff12; color: #a9ccff; }
 .game-status.game-over { border-color: #64d5a455; background: #64d5a414; color: var(--green); }
+.game-standings { display: grid; gap: 5px; margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #201f38; }
+.game-standings h2 { margin: 0 0 3px; color: var(--yellow); font-size: 15px; }
+.standing-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; gap: 9px; align-items: center; padding: 8px 10px; border-radius: 8px; color: var(--muted); font-size: 12px; }
+.standing-row strong { color: var(--yellow); font-family: "DM Mono", monospace; }
+.standing-row span:last-child { text-align: right; text-transform: capitalize; }
+.standing-row.first-place { background: #ffce531a; color: var(--ink); }
 .lobby-panel { margin: 18px 0; padding: 28px 20px; border: 1px solid var(--line); border-radius: 16px; background: #201f38; text-align: center; }
 .lobby-panel > p:first-child { margin: 0; font-size: 20px; }
 .lobby-panel strong { color: var(--yellow); }
@@ -133,6 +139,14 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
 .opponent-cards { display: flex; justify-content: center; min-height: 47px; }
 .mini-back { width: 24px; height: 36px; margin-left: -11px; border: 2px solid #f8f6ff; border-radius: 6px; background: repeating-linear-gradient(45deg, #ff6e69, #ff6e69 4px, #ed555e 4px, #ed555e 8px); }
 .mini-back:first-child { margin-left: 0; }
+.opponent-seat.player-finished { border-color: #64d5a455; background: #64d5a40d; }
+.opponent-cards.revealed-hand { max-width: 280px; flex-wrap: wrap; gap: 3px; align-content: flex-start; }
+.spectator-mini-card { display: grid; flex: 0 0 22px; place-items: center; width: 22px; height: 32px; border: 1px solid #f8f6ff; border-radius: 5px; color: #171525; font: 700 11px/1 "DM Mono", monospace; }
+.spectator-mini-card.coral { background: var(--coral); }
+.spectator-mini-card.blue { background: var(--blue); }
+.spectator-mini-card.yellow { background: var(--yellow); }
+.spectator-mini-card.green { background: var(--green); }
+.spectator-mini-card.wild { background: linear-gradient(to bottom, var(--coral) 0 25%, var(--yellow) 25% 50%, var(--green) 50% 75%, var(--blue) 75% 100%); }
 .table-center { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 21px; transform: translate(-50%, -50%); }
 .deck-stack { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .deck-stack > span { color: var(--muted); font-size: 9px; }

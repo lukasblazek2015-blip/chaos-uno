@@ -1,6 +1,6 @@
 # Chaos Club
 
-Chaos Club is an original, mobile-friendly card game for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards.
+Chaos Club is an original, mobile-friendly card game for two to four seats. Mix human players and bots, choose Easy, Medium, or Hard bot difficulty, match cards by color or number, and play special action cards. Empty your hand to claim first place; the game continues until everyone is ranked. Finished players spectate and can see the remaining hands.
 
 ## Play locally
 

@@ -591,6 +591,8 @@
     showGame();
     $("#lobby-panel").classList.remove("hidden");
     $("#table").classList.add("hidden");
+    $("#game-standings").classList.add("hidden");
+    $("#game-standings").replaceChildren();
     $("#game-status").className = "game-status waiting-turn";
     $("#game-status").textContent = message;
     updateLobbyRoster();
@@ -717,6 +719,7 @@
   }
 
   function publicState(forPlayerId) {
+    const spectator = game.finishOrder.includes(forPlayerId) || game.status === "finished";
     return {
       id: game.id,
       players: game.players.map((player) => ({
@@ -724,7 +727,7 @@
         name: player.name,
         isBot: player.isBot,
         difficulty: player.difficulty,
-        hand: player.id === forPlayerId ? player.hand : undefined
+        hand: spectator || player.id === forPlayerId ? player.hand : undefined
       })),
       cardCounts: game.players.map((player) => player.hand.length),
       topCard: game.discardPile[game.discardPile.length - 1],
@@ -732,7 +735,8 @@
       currentColor: game.currentColor,
       currentPlayer: game.players[game.currentPlayer].id,
       status: game.status,
-      winnerId: game.winnerId
+      winnerId: game.winnerId,
+      finishOrder: game.finishOrder.slice()
     };
   }
 
@@ -817,6 +821,21 @@
     return `<button class="playing-card ${card.color} ${special ? `special-card special-${card.face}` : ""} ${playable ? "playable" : ""}" data-card-id="${escapeHtml(card.id)}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(`${card.color} ${label}`)}">${face}${special ? `<small>${escapeHtml(label)}</small>` : ""}</button>`;
   }
 
+  function ordinalPlace(place) {
+    return ["1st", "2nd", "3rd", "4th"][place - 1] || `${place}th`;
+  }
+
+  function miniCardMarkup(card) {
+    const face = typeof card.face === "number" ? card.face : ({
+      skip: "✋",
+      reverse: "↻",
+      draw2: "+2",
+      wild: "✦",
+      wild4: "+4"
+    })[card.face] || "?";
+    return `<span class="spectator-mini-card ${escapeHtml(card.color)}" aria-label="${escapeHtml(`${card.color} ${String(card.face)}`)}">${face}</span>`;
+  }
+
   function animatePlayedCard(flight) {
     if (!flight || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -876,6 +895,9 @@
     const opponents = players.filter((player) => player.id !== localPlayerId);
     const currentId = isHost ? players[game.currentPlayer].id : game.currentPlayer;
     const isMyTurn = game.status === "playing" && currentId === localPlayerId;
+    const finishOrder = Array.isArray(game.finishOrder) ? game.finishOrder : [];
+    const myPlace = finishOrder.indexOf(localPlayerId) + 1;
+    const canSeeAllHands = myPlace > 0 || game.status === "finished";
     const myHand = me.hand || [];
     const topCard = game.discardPile ? game.discardPile[game.discardPile.length - 1] : game.topCard;
     const currentColor = game.currentColor;
@@ -893,23 +915,47 @@
     opponentArea.classList.toggle("turn-active", opponents.some((opponent) => opponent.id === currentId) && game.status === "playing");
     $("#player-area").classList.toggle("turn-active", isMyTurn);
     opponentArea.innerHTML = opponents.map((opponent) => {
-      const opponentCount = isHost ? opponent.hand.length : game.cardCounts[players.indexOf(opponent)];
+      const opponentCount = Array.isArray(opponent.hand)
+        ? opponent.hand.length
+        : isHost ? opponent.hand.length : game.cardCounts[players.indexOf(opponent)];
       const isActive = currentId === opponent.id && game.status === "playing";
       const kind = opponent.isBot ? `BOT · ${opponent.difficulty}` : "PLAYER";
-      return `<div class="opponent-seat ${isActive ? "turn-active" : ""}" data-player-id="${escapeHtml(opponent.id)}"><div class="opponent-meta">${escapeHtml(opponent.name)} · ${opponentCount} cards${isActive ? " · THEIR TURN" : ""}<br>${kind}</div><div class="opponent-cards">${Array.from({ length: Math.min(opponentCount, 7) }, () => '<span class="mini-back"></span>').join("")}</div></div>`;
+      const place = finishOrder.indexOf(opponent.id) + 1;
+      const rankText = place ? `<br>${ordinalPlace(place).toUpperCase()} PLACE` : "";
+      const visibleHand = canSeeAllHands && Array.isArray(opponent.hand);
+      const cards = visibleHand
+        ? opponent.hand.map(miniCardMarkup).join("")
+        : Array.from({ length: Math.min(opponentCount, 7) }, () => '<span class="mini-back"></span>').join("");
+      return `<div class="opponent-seat ${isActive ? "turn-active" : ""} ${place ? "player-finished" : ""}" data-player-id="${escapeHtml(opponent.id)}"><div class="opponent-meta">${escapeHtml(opponent.name)} · ${opponentCount} cards${isActive ? " · THEIR TURN" : ""}<br>${kind}${rankText}</div><div class="opponent-cards ${visibleHand ? "revealed-hand" : ""}">${cards}</div></div>`;
     }).join("");
-    $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards ${isMyTurn ? "· YOUR TURN" : ""}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
+    const myRankText = myPlace ? ` · ${ordinalPlace(myPlace).toUpperCase()} PLACE` : "";
+    $("#player-area").innerHTML = `<div class="player-meta ${isMyTurn ? "active" : ""}">${escapeHtml(me.name)} · ${myHand.length} cards${isMyTurn ? " · YOUR TURN" : ""}${myRankText}</div><div class="hand">${myHand.map((card) => cardMarkup(card, isMyTurn && ChaosGame.isPlayable(card, game), !isMyTurn)).join("")}</div>`;
     $("#discard-pile").innerHTML = cardMarkup(topCard, false, true);
     $("#current-color").innerHTML = `<span class="${currentColor}"></span>`;
     $("#draw-card").disabled = !isMyTurn;
     animatePlayedCard(flight);
 
+    $("#game-standings").classList.toggle("hidden", finishOrder.length === 0);
+    const standingsPlayers = players.slice().sort((first, second) => {
+      const firstPlace = finishOrder.indexOf(first.id);
+      const secondPlace = finishOrder.indexOf(second.id);
+      if (firstPlace < 0) return secondPlace < 0 ? 0 : 1;
+      if (secondPlace < 0) return -1;
+      return firstPlace - secondPlace;
+    });
+    $("#game-standings").innerHTML = `<h2>Places</h2>${standingsPlayers.map((player) => {
+      const place = finishOrder.indexOf(player.id) + 1;
+      const label = place ? ordinalPlace(place) : "Still playing";
+      return `<div class="standing-row ${place === 1 ? "first-place" : ""}"><strong>${place ? ordinalPlace(place).toUpperCase() : "—"}</strong><span>${escapeHtml(player.name)}</span><span>${label}</span></div>`;
+    }).join("")}`;
+
     let status;
     if (game.status === "finished") {
-      const winner = players.find((player) => player.id === game.winnerId);
-      status = winner.id === localPlayerId ? "You win! Your rivals are legally required to be dramatic about it." : `${winner.name} wins. Demand a rematch immediately.`;
-      if (isHost) sendState();
+      status = "Game over — final places are shown below.";
       $("#game-status").className = "game-status game-over";
+    } else if (myPlace) {
+      status = `You placed ${ordinalPlace(myPlace)} — spectating. You can see the other players' cards.`;
+      $("#game-status").className = "game-status waiting-turn";
     } else if (!game.id) {
       status = "Connecting to your friend…";
       $("#game-status").className = "game-status";
@@ -925,7 +971,7 @@
       status = `${activePlayer.isBot ? "BOT'S" : "OPPONENT'S"} TURN — ${activePlayer.name} is choosing a card`;
       $("#game-status").className = "game-status waiting-turn";
     }
-    if (game.status === "finished") scheduleAutoDraw(false, myHand, game);
+    if (game.status === "finished" || myPlace) scheduleAutoDraw(false, myHand, game);
     $("#game-status").textContent = status;
     clearTimeout(botTimer);
     if (isHost && game.status === "playing" && players[game.currentPlayer].isBot) {
@@ -934,7 +980,8 @@
   }
 
   function recordWin(state) {
-    if (!state || state.status !== "finished" || state.winnerId !== localPlayerId || recordedGames.includes(state.id)) return;
+    const firstPlaceId = state && Array.isArray(state.finishOrder) ? state.finishOrder[0] : state?.winnerId;
+    if (!state || firstPlaceId !== localPlayerId || recordedGames.includes(state.id)) return;
     recordedGames.push(state.id);
     localStorage.setItem("chaos-club-recorded", JSON.stringify(recordedGames.slice(-100)));
     const score = readStore("chaos-club-score", { wins: 0 });
@@ -958,11 +1005,15 @@
       activeProfile = data;
       updateHighScore();
       setProfileMessage(`Win saved online for ${activeProfile.username}. Anyone can access this profile.`);
-      $("#game-status").textContent = `Win saved online for ${activeProfile.username}.`;
+      if (game && game.status === "finished") {
+        $("#game-status").textContent = `Win saved online for ${activeProfile.username}.`;
+      }
     } catch (error) {
       if (activeProfile === profile) {
         setProfileMessage(`Your win saved on this device, but online saving failed: ${error.message}`, true);
-        $("#game-status").textContent = `Win saved on this device, but online saving failed: ${error.message}`;
+        if (game && game.status === "finished") {
+          $("#game-status").textContent = `Win saved on this device, but online saving failed: ${error.message}`;
+        }
       }
     }
   }

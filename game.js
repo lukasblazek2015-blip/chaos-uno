@@ -76,7 +76,8 @@
       currentPlayer: 0,
       direction: 1,
       status: "playing",
-      winnerId: null
+      winnerId: null,
+      finishOrder: []
     };
   }
 
@@ -101,14 +102,25 @@
   }
 
   function advanceTurn(state, count) {
+    if (!Array.isArray(state.finishOrder)) state.finishOrder = [];
     const length = state.players.length;
-    state.currentPlayer = (state.currentPlayer + state.direction * count + length * 2) % length;
+    for (let step = 0; step < count; step += 1) {
+      let next = state.currentPlayer;
+      let checked = 0;
+      do {
+        next = (next + state.direction + length) % length;
+        checked += 1;
+      } while (state.finishOrder.includes(state.players[next].id) && checked < length);
+      state.currentPlayer = next;
+    }
   }
 
   function playCard(state, playerId, cardId, chosenColor) {
     if (state.status !== "playing") throw new Error("This game has ended.");
+    if (!Array.isArray(state.finishOrder)) state.finishOrder = [];
     const player = state.players[state.currentPlayer];
     if (player.id !== playerId) throw new Error("It is not your turn.");
+    if (state.finishOrder.includes(playerId)) throw new Error("You have already finished this game.");
     const cardIndex = player.hand.findIndex((card) => card.id === cardId);
     if (cardIndex < 0) throw new Error("That card is not in your hand.");
     const card = player.hand[cardIndex];
@@ -121,9 +133,12 @@
     state.discardPile.push(card);
     state.currentColor = card.face === "wild" || card.face === "wild4" ? chosenColor : card.color;
     if (player.hand.length === 0) {
-      state.status = "finished";
-      state.winnerId = player.id;
-      return state;
+      state.finishOrder.push(player.id);
+      if (!state.winnerId) state.winnerId = player.id;
+      if (state.finishOrder.length === state.players.length) {
+        state.status = "finished";
+        return state;
+      }
     }
 
     if (card.face === "reverse") {
@@ -133,7 +148,12 @@
       advanceTurn(state, 2);
     } else if (card.face === "draw2" || card.face === "wild4") {
       const penalty = card.face === "draw2" ? 2 : 4;
-      const next = (state.currentPlayer + state.direction + state.players.length) % state.players.length;
+      let next = (state.currentPlayer + state.direction + state.players.length) % state.players.length;
+      let checked = 0;
+      while (state.finishOrder.includes(state.players[next].id) && checked < state.players.length) {
+        next = (next + state.direction + state.players.length) % state.players.length;
+        checked += 1;
+      }
       drawCards(state, state.players[next], penalty);
       advanceTurn(state, 2);
     } else {
@@ -146,6 +166,9 @@
     if (state.status !== "playing") throw new Error("This game has ended.");
     const player = state.players[state.currentPlayer];
     if (player.id !== playerId) throw new Error("It is not your turn.");
+    if (Array.isArray(state.finishOrder) && state.finishOrder.includes(playerId)) {
+      throw new Error("You have already finished this game.");
+    }
     drawCards(state, player, 1);
     advanceTurn(state, 1);
     return state;
@@ -155,6 +178,9 @@
     const player = state.players[state.currentPlayer];
     if (state.status !== "playing" || !player || player.id !== playerId) {
       throw new Error("It is not this bot's turn.");
+    }
+    if (Array.isArray(state.finishOrder) && state.finishOrder.includes(playerId)) {
+      throw new Error("This bot has already finished the game.");
     }
 
     const rng = random || Math.random;
