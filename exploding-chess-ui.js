@@ -317,14 +317,20 @@
       if (selectedSquare === square) classes.push("selected-square");
       if (targetSet.has(square)) classes.push("legal-square");
       if (game.lastMove && (square === game.lastMove.from || square === game.lastMove.to)) classes.push("last-square");
-      if (game.explosion.includes(square)) classes.push("blast-square");
+      if (game.explosion.includes(square)) {
+        classes.push("blast-square");
+        if (game.lastMove && game.lastMove.capture && square === game.lastMove.to) classes.push("blast-center");
+      }
       const pieceLabel = piece ? `${piece.color} ${piece.type}` : "empty";
       const figure = piece
         ? `<span class="piece-token ${piece.color}-piece ${piece.type}-piece" aria-hidden="true"><svg class="piece-figure" viewBox="0 0 48 48" focusable="false">${PIECE_ART[piece.type]}</svg></span>`
         : "";
+      const blastFlash = classes.includes("blast-center")
+        ? '<span class="blast-flash" aria-hidden="true"></span>'
+        : "";
       const fileLabel = rowIndex === rowOrder[rowOrder.length - 1] ? BOARD_FILES[colIndex] : "";
       const rankLabel = colIndex === colOrder[0] ? String(8 - rowIndex) : "";
-      return `<button type="button" class="${classes.join(" ")}" data-square="${square}" data-file="${fileLabel}" data-rank="${rankLabel}" role="gridcell" aria-label="${square}, ${pieceLabel}" aria-disabled="${!canMove}">${figure}</button>`;
+      return `<button type="button" class="${classes.join(" ")}" data-square="${square}" data-file="${fileLabel}" data-rank="${rankLabel}" role="gridcell" aria-label="${square}, ${pieceLabel}" aria-disabled="${!canMove}">${blastFlash}${figure}</button>`;
     }).join("")).join("");
   }
 
