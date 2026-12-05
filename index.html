@@ -116,7 +116,7 @@
       <div class="chess-heading">
         <p class="eyebrow">CHAOS CLUB · ATOMIC VARIANT</p>
         <h1 id="chess-title">Exploding<br><span>Chess.</span></h1>
-        <p class="intro">Online chess for two. Captures blast the captured piece, the capturing piece, and nearby non-pawns. Be the last king standing.</p>
+        <p class="intro">Challenge the Atomic Bot or invite a friend. Captures trigger chain blasts across the battlefield — keep your king out of the blast zone.</p>
       </div>
       <section id="chess-lobby" class="chess-lobby" aria-label="Exploding Chess online room">
         <h2>Pick your opponent</h2>
@@ -140,17 +140,28 @@
       </section>
       <section id="chess-match" class="chess-match hidden" aria-label="Exploding Chess match">
         <div class="chess-match-heading">
-          <div><p class="eyebrow">LIVE MATCH</p><h2><span id="chess-white-name">White</span> vs <span id="chess-black-name">Black</span></h2></div>
+          <div><p class="eyebrow">LIVE MATCH</p><h2>Battlefield</h2></div>
           <button id="leave-chess" class="button button-quiet" type="button">Leave game</button>
         </div>
         <p id="chess-status" class="chess-status" aria-live="polite"></p>
+        <div class="chess-player-strip" role="group" aria-label="Players">
+          <div class="chess-player-card" data-color="white">
+            <span class="chess-faction white-faction" aria-hidden="true">♔</span>
+            <span class="chess-player-info"><span class="chess-player-side">WHITE FACTION</span><strong id="chess-white-name">White</strong></span>
+            <span class="chess-turn-label">STANDBY</span>
+          </div>
+          <div class="chess-player-card" data-color="black">
+            <span class="chess-faction black-faction" aria-hidden="true">♚</span>
+            <span class="chess-player-info"><span class="chess-player-side">BLACK FACTION</span><strong id="chess-black-name">Black</strong></span>
+            <span class="chess-turn-label">STANDBY</span>
+          </div>
+        </div>
         <div class="chess-play-area">
           <div id="chess-board" class="chess-board" role="grid" aria-label="Chess board"></div>
           <aside class="chess-side-panel">
-            <p class="field-label">HOW TO WIN</p>
-            <p>Blast the rival king with a capture or trap it with no safe moves.</p>
-            <p class="field-label">THE BLAST</p>
-            <p>A capture removes its target, the capturing piece, and every adjacent non-pawn. Nearby pawns survive.</p>
+            <div class="chess-intel-block"><p class="field-label">MISSION</p><p>Blast the rival king or leave it with no safe moves.</p></div>
+            <div class="chess-intel-block"><p class="field-label">BLAST ZONE</p><p>Captures destroy their target, the attacker, and nearby non-pawns. Pawns survive collateral blasts.</p></div>
+            <p class="field-label chess-history-label">LAST ACTION</p>
             <p id="chess-last-move" class="chess-last-move">Make the first move.</p>
           </aside>
         </div>

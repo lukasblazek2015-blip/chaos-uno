@@ -3,6 +3,7 @@
 
   const $ = (selector) => document.querySelector(selector);
   const boardElement = $("#chess-board");
+  const BOARD_FILES = "abcdefgh";
   const chessInvite = new URLSearchParams(location.search).get("chess");
   let peer = null;
   let connection = null;
@@ -14,9 +15,13 @@
   let botTimer = null;
   let openingInvite = false;
 
-  const PIECE_GLYPHS = {
-    white: { king: "♔", queen: "♕", rook: "♖", bishop: "♗", knight: "♘", pawn: "♙" },
-    black: { king: "♚", queen: "♛", rook: "♜", bishop: "♝", knight: "♞", pawn: "♟" }
+  const PIECE_ART = {
+    king: '<path d="M22 5h4v5h5v4h-5v4h-4v-4h-5v-4h5zM15 20h18l3 5H12zM14 28h20l3 9H11zM8 39h32v4H8z"/>',
+    queen: '<path d="m10 15 7 7 7-13 7 13 7-7-3 17H13zM12 35h24v5H12z"/><circle cx="10" cy="12" r="3"/><circle cx="24" cy="7" r="3"/><circle cx="38" cy="12" r="3"/>',
+    rook: '<path d="M11 9h7v6h4V9h5v6h4V9h7v12l-4 3v12H15V24l-4-3zM11 39h26v4H11z"/>',
+    bishop: '<path d="M24 7c-7 6-10 11-8 17l5 5-6 8h18l-6-8 5-5c2-6-1-11-8-17zM12 40h24v4H12z"/><path class="piece-mark" d="m20 16 8 8m0-8-8 8"/>',
+    knight: '<path d="M13 39h25v4H10v-8l8-8-4-7 3-10 10 5 8 8-3 11H17zM21 15l-2 6 8 5 5-2-7-7z"/>',
+    pawn: '<circle cx="24" cy="14" r="7"/><path d="M17 23h14l4 12-5 4h8v5H10v-5h8l-5-4z"/>'
   };
 
   function profileName() {
@@ -130,7 +135,10 @@
     if (!game || role !== "bot" || game.status !== "playing" || game.turn !== "black") return;
     try {
       const move = ExplodingChess.chooseBotMove(game);
-      if (!move) return;
+      if (!move) {
+        $("#chess-status").textContent = "Atomic Bot has no legal move.";
+        return;
+      }
       game = ExplodingChess.applyMove(game, move.from, move.to);
       render();
     } catch (error) {
@@ -264,7 +272,7 @@
   }
 
   function localColor() {
-    return role === "host" ? "white" : role === "guest" ? "black" : null;
+    return role === "host" || role === "bot" ? "white" : role === "guest" ? "black" : null;
   }
 
   function render() {
@@ -286,6 +294,13 @@
     }
     renderProfileName($("#chess-white-name"), game.players.white);
     renderProfileName($("#chess-black-name"), game.players.black);
+    document.querySelectorAll(".chess-player-card").forEach((card) => {
+      const active = game.status === "playing" && card.dataset.color === game.turn;
+      card.classList.toggle("active-player", active);
+      card.querySelector(".chess-turn-label").textContent = game.status === "finished"
+        ? (game.winner === card.dataset.color ? "WINNER" : "MATCH ENDED")
+        : (active ? "TO MOVE" : "STANDBY");
+    });
     if (game.lastMove) {
       $("#chess-last-move").textContent = `${game.lastMove.capture ? "Blast" : "Move"}: ${game.lastMove.from} → ${game.lastMove.to}`;
     }
@@ -304,8 +319,12 @@
       if (game.lastMove && (square === game.lastMove.from || square === game.lastMove.to)) classes.push("last-square");
       if (game.explosion.includes(square)) classes.push("blast-square");
       const pieceLabel = piece ? `${piece.color} ${piece.type}` : "empty";
-      const glyph = piece ? PIECE_GLYPHS[piece.color][piece.type] : "";
-      return `<button type="button" class="${classes.join(" ")}" data-square="${square}" role="gridcell" aria-label="${square}, ${pieceLabel}" aria-disabled="${!canMove}"><span class="${piece ? `${piece.color}-piece` : ""}">${glyph}</span></button>`;
+      const figure = piece
+        ? `<span class="piece-token ${piece.color}-piece ${piece.type}-piece" aria-hidden="true"><svg class="piece-figure" viewBox="0 0 48 48" focusable="false">${PIECE_ART[piece.type]}</svg></span>`
+        : "";
+      const fileLabel = rowIndex === rowOrder[rowOrder.length - 1] ? BOARD_FILES[colIndex] : "";
+      const rankLabel = colIndex === colOrder[0] ? String(8 - rowIndex) : "";
+      return `<button type="button" class="${classes.join(" ")}" data-square="${square}" data-file="${fileLabel}" data-rank="${rankLabel}" role="gridcell" aria-label="${square}, ${pieceLabel}" aria-disabled="${!canMove}">${figure}</button>`;
     }).join("")).join("");
   }
 
