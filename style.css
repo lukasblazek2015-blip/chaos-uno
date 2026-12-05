@@ -83,11 +83,7 @@ button { cursor: pointer; }
 .coming-soon .tile-content { justify-content: center; }
 .coming-icon { display: grid; flex: 0 0 64px; place-items: center; width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 18px; background: #ffffff08; color: var(--yellow); font-size: 34px; }
 .game-library-back { margin-top: 22px; }
-.chess-tile-art { position: relative; display: grid; flex: 0 0 142px; min-height: 180px; place-items: center; color: var(--yellow); }
-.chess-tile-piece { position: absolute; display: grid; place-items: center; width: 72px; height: 90px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff0d; font: 58px/1 "Arial Unicode MS", "Segoe UI Symbol", sans-serif; }
-.chess-tile-king { left: 12px; transform: rotate(-12deg); color: var(--coral); }
-.chess-tile-pawn { right: 12px; transform: rotate(12deg); color: var(--ink); }
-.chess-tile-blast { position: absolute; top: 16px; right: 5px; color: var(--yellow); font-size: 32px; text-shadow: 0 0 18px #ffce5399; }
+.chess-tile-art { display: block; flex: 0 0 142px; width: 142px; height: 180px; border-radius: 12px; object-fit: cover; box-shadow: 0 12px 28px #08071866; }
 .chess-screen { min-height: calc(100vh - 166px); padding: 18px 0 42px; }
 .chess-heading { max-width: 700px; margin: 20px 0 28px; }
 .chess-heading .eyebrow { margin: 0; }
@@ -333,8 +329,7 @@ footer { padding: 24px 0 30px; color: #74728b; text-align: center; font-size: 10
   .tile-card-yellow { left: 42px; }
   .tile-title { font-size: 20px; }
   .coming-soon { min-height: 150px; }
-  .chess-tile-art { flex-basis: 110px; min-height: 160px; }
-  .chess-tile-piece { width: 62px; height: 78px; font-size: 50px; }
+  .chess-tile-art { flex-basis: 110px; width: 110px; height: 160px; }
   .chess-screen { min-height: calc(100vh - 136px); padding: 12px 0 32px; }
   .chess-lobby, .chess-match { padding: 15px; }
   .chess-match-heading { align-items: flex-start; }
