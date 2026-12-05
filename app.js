@@ -79,8 +79,8 @@
 
     const button = $("#save-profile");
     const enteredPassword = $("#profile-password").value;
-    if (enteredPassword && enteredPassword.length < 8) {
-      setProfileMessage("Passwords must have at least 8 characters.", true);
+    if (enteredPassword && enteredPassword.length < 4) {
+      setProfileMessage("Passwords must have at least 4 characters.", true);
       return;
     }
     button.disabled = true;
@@ -179,8 +179,8 @@
   async function setProfilePassword() {
     if (!activeProfile || !profileClient) return;
     const newPassword = $("#new-profile-password").value;
-    if (newPassword.length < 8) {
-      setProfileMessage("Choose a password with at least 8 characters.", true);
+    if (newPassword.length < 4) {
+      setProfileMessage("Choose a password with at least 4 characters.", true);
       return;
     }
 

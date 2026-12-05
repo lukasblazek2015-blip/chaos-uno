@@ -140,8 +140,8 @@ begin
   end if;
 
   if p_new_password is not null
-    and (char_length(p_new_password) < 8 or octet_length(p_new_password) > 72) then
-    raise exception using errcode = '22023', message = 'Password must be at least 8 characters and no more than 72 bytes.';
+    and (char_length(p_new_password) < 4 or octet_length(p_new_password) > 72) then
+    raise exception using errcode = '22023', message = 'Password must be at least 4 characters and no more than 72 bytes.';
   end if;
 
   select password_hash
